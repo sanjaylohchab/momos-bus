@@ -1,22 +1,207 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171717"><title>MOMO BUS — Fresh Bites</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171717">
+<title>MOMO BUS — Fresh Bites</title>
+<meta name="description" content="MOMO BUS — Fresh Bites. Steaming momos, egg favourites and street-food classics, made fresh. See the menu, order for pickup or delivery, and track your order.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MOMO BUS — Fresh Bites">
+<meta property="og:description" content="Steaming momos, egg favourites and street-food classics, made fresh. Good food. Good mood.">
+<meta property="og:url" content="https://sanjaylohchab.github.io/momos-bus/">
+<meta property="og:image" content="https://sanjaylohchab.github.io/momos-bus/images/veg-steam-momos.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="#"><span class="mark">M</span><span>MOMO <b>BUS</b><small>FRESH BITES • BIG DELIGHT</small></span></a><button id="cartOpen" class="cartbtn">Cart <b id="cartCount">0</b></button></header>
-<section class="hero"><div><p class="eyebrow">HOT • FRESH • MADE WITH LOVE</p><h1>Good food.<br><em>Good mood.</em></h1><p>Steaming momos, egg favourites and street-food classics.</p><a href="#menu" class="cta">Explore menu ↓</a></div><div class="hero-art">🥟<span>🥚</span></div></section>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="MOMO BUS home">
+    <span class="mark">M</span>
+    <span><span id="brandName">MOMO <b>BUS</b></span><small>FRESH BITES • BIG DELIGHT</small></span>
+  </a>
+  <div class="top-actions">
+    <button id="partnerOpen" class="partner-btn" type="button">Partner</button>
+    <button id="cartOpen" class="cartbtn" type="button">Cart <b id="cartCount">0</b></button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">HOT • FRESH • MADE WITH LOVE</p>
+    <h1>Good food.<br><em>Good mood.</em></h1>
+    <p>Steaming momos, egg favourites and street-food classics.</p>
+    <div class="hero-cta">
+      <a href="#menu" class="cta">Explore menu ↓</a>
+      <button id="trackOpen" class="cta ghost" type="button">Track order</button>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <img src="images/veg-steam-momos.jpg" alt="" width="800" height="600" fetchpriority="high"
+         onerror="this.parentElement.classList.add('noimg');this.remove()">
+    <span class="hero-emoji">🥟</span>
+  </div>
+</section>
+
+<div id="shopStrip" class="shop-strip hidden" aria-live="polite"></div>
+
 <main>
-<section id="menu"><div class="sectionhead"><div><p class="eyebrow">MADE FRESH FOR YOU</p><h2>Our menu</h2></div><input id="search" placeholder="Search menu…"></div><div id="categories" class="chips"></div><div id="menuGrid" class="menu-grid"></div></section>
-<section class="loyalty"><div><p class="eyebrow">A LITTLE EXTRA LOVE</p><h2>Every visit gets you closer to a treat.</h2><p>Enter your details to request a loyalty stamp. A partner will approve it.</p></div><form id="stampForm"><input name="name" placeholder="Your name" required minlength="2"><input name="phone" placeholder="Mobile number" required pattern="[0-9]{10,15}"><button class="cta">Request stamp</button></form></section>
+  <section id="menu">
+    <div class="sectionhead">
+      <div>
+        <p class="eyebrow">MADE FRESH FOR YOU</p>
+        <h2>Our menu</h2>
+      </div>
+      <input id="search" type="search" placeholder="Search menu…" aria-label="Search menu">
+    </div>
+    <div id="categories" class="chips" role="tablist" aria-label="Menu categories"></div>
+    <div id="menuGrid" class="menu-grid"></div>
+    <div id="menuState" class="menu-state hidden"></div>
+  </section>
+
+  <section class="loyalty">
+    <div>
+      <p class="eyebrow">A LITTLE EXTRA LOVE</p>
+      <h2>Every visit gets you closer to a treat.</h2>
+      <p>Enter your details to request a loyalty stamp. A partner will approve it.</p>
+    </div>
+    <form id="stampForm" novalidate>
+      <input name="name" placeholder="Your name" required minlength="2" autocomplete="name">
+      <input name="phone" placeholder="10-digit mobile number" required inputmode="tel" autocomplete="tel">
+      <button class="cta" type="submit">Request stamp</button>
+      <p id="stampMessage" class="form-msg" aria-live="polite"></p>
+    </form>
+  </section>
 </main>
-<aside id="cartDrawer" class="drawer"><div class="drawerhead"><h2>Your cart</h2><button id="cartClose">✕</button></div><div id="cartItems"></div><div class="coupon"><input id="couponCode" placeholder="Promo code"><button id="applyCoupon">Apply</button></div><p id="couponMessage"></p><div class="total">Total <b id="cartTotal">₹0</b></div><form id="orderForm"><input name="name" placeholder="Your name" required><input name="phone" placeholder="Mobile number" required pattern="[0-9]{10,15}"><textarea name="note" placeholder="Special instructions (optional)"></textarea><button class="cta full">Place order</button></form></aside><div id="shade"></div>
-<footer><b>MOMO BUS</b><span>Freshly prepared. Happily served.</span><button id="partnerOpen">Partner login</button></footer>
-<section id="partner" class="partner hidden"><div class="partnerbar"><h2>Partner dashboard</h2><button id="partnerClose">Close</button></div><div id="loginBox"><form id="loginForm"><input name="email" type="email" placeholder="Partner email" required><input name="password" type="password" placeholder="Password" required><button class="cta">Sign in</button></form></div>
-<div id="dashboard" class="hidden"><nav class="tabs"><button data-tab="overview">Overview</button><button data-tab="orders">Orders</button><button data-tab="menuAdmin">Menu</button><button data-tab="accounting">Accounting</button><button data-tab="settings">Settings</button></nav><div id="panel"></div><button id="logout">Sign out</button></div></section>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script><script src="app.js"></script>
-</body></html>
+
+<!-- Cart drawer -->
+<aside id="cartDrawer" class="drawer" aria-label="Your cart">
+  <div class="drawerhead">
+    <h2>Your cart</h2>
+    <button id="cartClose" type="button" aria-label="Close cart">✕</button>
+  </div>
+
+  <div id="cartBody">
+    <div id="cartItems"></div>
+
+    <div class="coupon">
+      <input id="couponCode" placeholder="Promo code" aria-label="Promo code">
+      <button id="applyCoupon" type="button">Apply</button>
+    </div>
+    <p id="couponMessage" class="form-msg" aria-live="polite"></p>
+
+    <div id="billBox" class="bill"></div>
+
+    <form id="orderForm" novalidate>
+      <fieldset class="choice" id="fulfilmentChoice">
+        <legend>Pickup or delivery?</legend>
+        <label><input type="radio" name="fulfilment" value="Pickup" checked> Pickup from cart</label>
+        <label id="deliveryOption"><input type="radio" name="fulfilment" value="Delivery"> Home delivery</label>
+      </fieldset>
+
+      <input name="name" placeholder="Your name" required minlength="2" autocomplete="name">
+      <input name="phone" placeholder="10-digit mobile number" required inputmode="tel" autocomplete="tel">
+
+      <div id="deliveryFields" class="hidden">
+        <textarea name="address" placeholder="Delivery address (house, street, area)" rows="2"></textarea>
+        <input name="landmark" placeholder="Landmark (nearby shop / place)">
+      </div>
+
+      <fieldset class="choice">
+        <legend>Pay at the cart by</legend>
+        <label><input type="radio" name="payment" value="Cash" checked> Cash</label>
+        <label><input type="radio" name="payment" value="UPI"> UPI</label>
+      </fieldset>
+      <p id="upiHint" class="form-msg hidden"></p>
+
+      <textarea name="note" placeholder="Special instructions (optional)" rows="2"></textarea>
+      <p id="orderMessage" class="form-msg error" aria-live="polite"></p>
+      <button class="cta full" type="submit" id="placeOrderBtn">Place order</button>
+    </form>
+  </div>
+
+  <div id="orderSuccess" class="hidden"></div>
+</aside>
+<div id="shade"></div>
+
+<!-- Track order modal -->
+<div id="trackModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+  <div class="modal-card">
+    <div class="drawerhead">
+      <h2 id="trackTitle">Track your order</h2>
+      <button id="trackClose" type="button" aria-label="Close tracking">✕</button>
+    </div>
+    <form id="trackForm" novalidate>
+      <input name="code" placeholder="Order code (e.g. MB-AB12CD34)" required autocomplete="off">
+      <input name="phone" placeholder="10-digit mobile number used in order" required inputmode="tel">
+      <button class="cta full" type="submit">Check status</button>
+      <p id="trackMessage" class="form-msg" aria-live="polite"></p>
+    </form>
+    <div id="trackResult"></div>
+  </div>
+</div>
+
+<div id="floatActions" class="float-actions"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<footer>
+  <div class="foot-main">
+    <b id="footName">MOMO BUS</b>
+    <span id="footInfo">Freshly prepared. Happily served.</span>
+  </div>
+  <button id="trackOpenFoot" type="button">Track order</button>
+</footer>
+
+<!-- Partner area -->
+<section id="partner" class="partner hidden" aria-label="Partner dashboard">
+  <div class="partnerbar">
+    <h2>Partner dashboard</h2>
+    <button id="partnerClose" type="button">Close</button>
+  </div>
+
+  <div id="loginBox" class="login-box">
+    <h3>Partner sign in</h3>
+    <p class="muted">Use your partner email or mobile number with your password.</p>
+    <form id="loginForm" novalidate>
+      <input name="loginId" placeholder="Email or 10-digit mobile number" required autocomplete="username">
+      <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
+      <button class="cta full" type="submit" id="loginBtn">Sign in</button>
+      <p id="loginMessage" class="form-msg error" aria-live="polite"></p>
+    </form>
+    <button id="forgotPassword" class="link-btn" type="button">Forgot password?</button>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <div class="dash-head">
+      <p class="muted" id="dashUser"></p>
+      <div>
+        <button id="soundToggle" class="small-btn" type="button">🔔 Order sound: On</button>
+        <button id="logout" class="small-btn" type="button">Sign out</button>
+      </div>
+    </div>
+    <nav class="tabs" id="dashTabs">
+      <button data-tab="overview" type="button">Overview</button>
+      <button data-tab="orders" type="button">Orders <span id="pendingBadge" class="badge hidden">0</span></button>
+      <button data-tab="menuAdmin" type="button">Menu</button>
+      <button data-tab="coupons" type="button">Coupons</button>
+      <button data-tab="loyaltyAdmin" type="button">Loyalty</button>
+      <button data-tab="accounting" type="button">Accounting</button>
+      <button data-tab="shopSettings" type="button">Shop Settings</button>
+      <button data-tab="partners" type="button" id="partnersTabBtn" class="hidden">Partners</button>
+    </nav>
+    <div id="panel"></div>
+  </div>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

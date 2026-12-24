@@ -1,12 +1,12 @@
 rules_version = '2';
+
+// MOMO BUS does not use Firebase Storage (zero-cost design).
+// Menu photos live in the GitHub repo images/ folder.
+// Everything here is denied so Storage can never be used or billed.
 service firebase.storage {
- match /b/{bucket}/o {
-  match /menu/{file} {
-   allow read: if true;
-   allow write: if request.auth != null &&
-    firestore.exists(/databases/(default)/documents/partners/$(request.auth.token.email)) &&
-    request.resource.size < 8 * 1024 * 1024 &&
-    request.resource.contentType.matches('image/(jpeg|png|webp)');
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
   }
- }
 }

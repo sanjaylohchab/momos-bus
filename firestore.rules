@@ -1,15 +1,142 @@
 rules_version = '2';
+
+// MOMO BUS — Firestore security rules (free tier, fail-closed).
+//
+// Who can do what:
+// - Anyone (no login): read menu / active coupons / shop settings,
+//   place an order, request a loyalty stamp, check one order's status
+//   by its code (get only, never list).
+// - Partners (signed in + approved): manage orders, menu, coupons,
+//   loyalty, accounting and shop settings.
+// - Main partners (2 emails below): also add/remove other partners.
+// Partner approval = a document in the "partners" collection whose ID is
+// the login email (mobile logins use <number>@momosbus.local) with
+// active != false. Accounts themselves are created in Firebase Console
+// -> Authentication. No Firebase Storage is used anywhere.
+
 service cloud.firestore {
- match /databases/{database}/documents {
-  function signedIn(){return request.auth!=null;}
-  function partner(){return signedIn() && exists(/databases/$(database)/documents/partners/$(request.auth.token.email));}
-  match /partners/{email}{allow read: if signedIn()&&request.auth.token.email==email;allow write:false;}
-  match /settings/{id}{allow read:true;allow write:if partner();}
-  match /products/{id}{allow read:true;allow create,update,delete:if partner();}
-  match /coupons/{id}{allow read:if resource.data.active==true;allow create,update,delete:if partner();}
-  match /stampRequests/{id}{allow create:if request.resource.data.name is string&&request.resource.data.name.size()>=2&&request.resource.data.phone is string&&request.resource.data.phone.matches('^[0-9]{10,15}$')&&request.resource.data.status=='Pending';allow read,update:if partner();allow delete:false;}
-  match /customers/{phone}{allow read,write:if partner();}
-  match /orders/{id}{allow create:if request.resource.data.name is string&&request.resource.data.phone is string&&request.resource.data.phone.matches('^[0-9]{10,15}$')&&request.resource.data.items is list&&request.resource.data.items.size()>0&&request.resource.data.status=='Pending';allow read,update:if partner();allow delete:false;}
-  match /bills/{id}{allow read,create:if partner();allow update,delete:false;}
- }
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function loginEmail() {
+      return signedIn() ? request.auth.token.email : '';
+    }
+    function isSuperAdmin() {
+      return loginEmail() in [
+        'sanjaylohchab@gmail.com',
+        'lohchabsanjay@gmail.com'
+      ];
+    }
+    function partnerDocPath() {
+      return /databases/$(database)/documents/partners/$(loginEmail());
+    }
+    function isPartner() {
+      return isSuperAdmin() ||
+        (signedIn() && exists(partnerDocPath()) &&
+         get(partnerDocPath()).data.get('active', true) == true);
+    }
+    function validMobile(phone) {
+      return phone is string && phone.matches('^[6-9][0-9]{9}$');
+    }
+
+    // Partner approvals. Main partners manage; a partner may read only
+    // their own approval doc (the app checks it after sign-in).
+    match /partners/{email} {
+      allow read: if isSuperAdmin() || loginEmail() == email;
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // Shop settings (address, timing, phone, delivery...): public read.
+    match /settings/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPartner();
+    }
+
+    // Menu items: public read, partner write.
+    match /products/{id} {
+      allow read: if true;
+      allow create, update, delete: if isPartner();
+    }
+
+    // Coupons: customers can read active ones (to apply a code),
+    // partners can read and manage all of them.
+    match /coupons/{id} {
+      allow read: if isPartner() || resource.data.active == true;
+      allow create, update, delete: if isPartner();
+    }
+
+    // Orders: anyone can place one (validated), only partners can
+    // read or change them. Orders are never deleted.
+    match /orders/{id} {
+      allow create: if
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 2 &&
+        request.resource.data.name.size() <= 80 &&
+        validMobile(request.resource.data.phone) &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 50 &&
+        request.resource.data.total is number &&
+        request.resource.data.total >= 0 &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.orderCode is string &&
+        request.resource.data.orderCode.matches('^MB-[A-Z0-9]{8}$');
+      allow read: if isPartner();
+      allow update: if isPartner() &&
+        request.resource.data.status in
+          ['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
+      allow delete: if false;
+    }
+
+    // Public order tracking: one document per order code with only
+    // status, total and a hash of the customer's mobile (never the
+    // plain number or address). Anyone who knows the code can GET that
+    // one document; listing is denied so codes cannot be harvested.
+    match /orderStatus/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isPartner() ||
+        (request.resource.data.status == 'Pending' &&
+         request.resource.data.total is number &&
+         request.resource.data.total >= 0 &&
+         request.resource.data.phoneHash is string &&
+         request.resource.data.phoneHash.size() >= 16 &&
+         request.resource.data.phoneHash.size() <= 128);
+      allow update: if isPartner();
+      allow delete: if false;
+    }
+
+    // Loyalty stamp requests: anyone can request, partners approve.
+    match /stampRequests/{id} {
+      allow create: if
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 2 &&
+        validMobile(request.resource.data.phone) &&
+        request.resource.data.status == 'Pending';
+      allow read, update: if isPartner();
+      allow delete: if false;
+    }
+
+    // Accounting ledger: partners only, entries are never edited/deleted.
+    match /ledger/{id} {
+      allow read, create: if isPartner();
+      allow update, delete: if false;
+    }
+
+    // Legacy collections kept partner-only so old data stays safe.
+    match /bills/{id} {
+      allow read, create: if isPartner();
+      allow update, delete: if false;
+    }
+    match /customers/{phone} {
+      allow read, write: if isPartner();
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
 }
