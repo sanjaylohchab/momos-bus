@@ -1,127 +1,16 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#171717"><title>MOMO BUS | Shop Manager</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <style>
-    .item-thumb{width:54px;height:54px;border-radius:10px;object-fit:cover;background:#f3f4f6;flex-shrink:0;border:1px solid #e5e7eb}
-    .item-row{display:flex;align-items:center;gap:12px;flex:1}
-    .badge-off{background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
-    .badge-on{background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
-    .stamp-preview{border-radius:16px;padding:18px;color:#fff;margin:12px 0;box-shadow:0 6px 18px rgba(0,0,0,.15)}
-    .stamp-dots{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-    .stamp-dot{width:34px;height:34px;border-radius:50%;border:2px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:rgba(255,255,255,.15)}
-    .cat-title{margin:16px 0 8px;font-size:15px;font-weight:700;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:4px}
-    .btn-sm{padding:6px 10px;font-size:13px;width:auto}
-  </style>
-</head>
-<body>
-<header><div><b class="brand" id="headerBrand">MOMO BUS</b><small>SHOP MANAGEMENT</small></div><button id="logoutBtn" class="hidden secondary">Log out</button></header>
-<main>
-<section id="setupNotice" class="panel hidden"><h2>Firebase setup required</h2><p>Open <b>firebase-config.js</b> and add your Firebase project configuration. Follow SETUP.md.</p></section>
-<section id="loginView" class="panel narrow">
-  <h1>Partner login</h1><p class="muted">Sign in to manage MOMO BUS.</p>
-  <label>Email<input id="email" type="email" autocomplete="username" placeholder="partner@example.com"></label>
-  <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Password"></label>
-  <button id="loginBtn">Log in</button><p id="loginError" class="error"></p>
-</section>
-<section id="appView" class="hidden">
-  <div class="welcome"><div><h1>Shop dashboard</h1><p class="muted" id="partnerEmail"></p></div><span class="live">● ONLINE DATABASE</span></div>
-  <nav id="tabs">
-    <button data-tab="overview" class="active">Overview</button>
-    <button data-tab="orders">Orders</button>
-    <button data-tab="stamps">Stamp approvals</button>
-    <button data-tab="customers">Customers</button>
-    <button data-tab="billing">Billing</button>
-    <button data-tab="settings">Settings</button>
-  </nav>
-  <section id="tab-overview" class="tab panel">
-    <h2>Today at <span id="ovShopName">MOMO BUS</span></h2>
-    <div class="stats">
-      <article><small>Today's sales</small><strong id="todaySales">₹0</strong></article>
-      <article><small>Pending orders</small><strong id="pendingOrders">0</strong></article>
-      <article><small>Pending stamps</small><strong id="pendingStamps">0</strong></article>
-      <article><small>Total customers</small><strong id="customerCount">0</strong></article>
-    </div>
-    <h3>Customer stamp QR code</h3>
-    <p class="muted">Print this QR and display it at your shop counter. Customers scan it to request a stamp.</p>
-    <div id="shopQr" class="qr"></div><p id="qrUrl" class="muted break"></p><button id="copyQr" class="secondary">Copy customer link</button>
-  </section>
-  <section id="tab-orders" class="tab panel hidden"><div class="section-head"><h2>Online orders</h2><button id="refreshOrders" class="secondary">Refresh</button></div><div id="ordersList"></div></section>
-  <section id="tab-stamps" class="tab panel hidden"><h2>Stamp requests</h2><p class="muted">A stamp is added only after a partner approves it.</p><div id="stampRequests"></div></section>
-  <section id="tab-customers" class="tab panel hidden"><h2>Customer records</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Stamps</th><th>Last scan</th></tr></thead><tbody id="customerRows"></tbody></table></div></section>
-  <section id="tab-billing" class="tab panel hidden">
-    <h2>Create bill</h2>
-    <div class="form-grid"><label>Customer name<input id="billName" placeholder="Customer name"></label><label>Mobile<input id="billMobile" placeholder="Mobile number" inputmode="numeric"></label></div>
-    <div class="form-grid"><label>Item<input id="billItem" placeholder="e.g. Veg Momos"></label><label>Quantity<input id="billQty" type="number" min="1" value="1"></label><label>Price per item (₹)<input id="billPrice" type="number" min="0" step="0.01" placeholder="0"></label></div>
-    <button id="addBillItem" class="secondary">Add item</button><div id="billCart"></div><h3>Total: <span id="billTotal">₹0.00</span></h3><button id="saveBill">Save bill</button><p id="billMessage" class="muted"></p><h3>Recent bills</h3><div id="recentBills"></div>
-  </section>
-  <section id="tab-settings" class="tab panel hidden">
-    <h2>Shop & Stamp Card Settings</h2>
-    <div class="form-grid">
-      <label>Shop name<input id="shopName" value="MOMO BUS"></label>
-      <label>Stamp card title<input id="cardTitle" placeholder="e.g. Momo Lover Card"></label>
-    </div>
-    <div class="form-grid">
-      <label>Stamps needed for reward<input id="stampsRequired" type="number" min="1" max="20" value="8"></label>
-      <label>Card theme color<input id="cardColor" type="color" value="#dc2626" style="height:42px;padding:2px"></label>
-    </div>
-    <label>Free reward description<input id="rewardDescription" placeholder="e.g. 1 plate free Veg Steam Momos"></label>
-    <div id="adminCardPreview" class="stamp-preview" style="background:#dc2626"></div>
-    <button id="saveSettings">Save shop & stamp settings</button><p id="settingsMessage" class="muted"></p>
-
-    <hr>
-    <div class="section-head">
-      <h3>Menu Items (Add / Edit / Photo / Stock)</h3>
-      <button id="loadDefaultMenu" class="secondary btn-sm">Load MOMO BUS Menu</button>
-    </div>
-    <input type="hidden" id="editProductId">
-    <div class="form-grid">
-      <label>Item name<input id="productName" placeholder="e.g. Veg Steam Momos"></label>
-      <label>Category
-        <select id="productCategory">
-          <option value="Momos">Momos</option>
-          <option value="Rolls & Fries">Rolls & Fries</option>
-          <option value="Egg Specials">Egg Specials</option>
-          <option value="Drinks & Others">Drinks & Others</option>
-        </select>
-      </label>
-    </div>
-    <div class="form-grid">
-      <label>Price / Half (₹)<input id="productPrice" type="number" min="0" step="1" placeholder="60"></label>
-      <label>Full Price (optional ₹)<input id="productFullPrice" type="number" min="0" step="1" placeholder="100"></label>
-    </div>
-    <label>Photo URL (optional)<input id="productImage" type="url" placeholder="https://... (direct image link)"></label>
-    <div class="actions">
-      <button id="addProduct">Add menu item</button>
-      <button id="cancelEditProduct" class="secondary hidden">Cancel edit</button>
-    </div>
-    <p id="productMessage" class="muted"></p>
-    <div id="productList"></div>
-    <hr>
-    <p class="muted">Create partner accounts in Firebase Authentication. Add each partner's email to the <code>partners</code> collection as a document ID.</p>
-  </section>
-</section>
-<section id="customerView" class="panel narrow hidden">
-  <div class="customer-brand" id="custShopName">MOMO BUS</div>
-  <div id="customerStampCard" class="stamp-preview" style="background:#dc2626"></div>
-  <h1>Get your loyalty stamp</h1>
-  <p class="muted">Enter your details. Your stamp will be added after a shop partner approves your request.</p>
-  <label>Your name<input id="customerName" maxlength="80" placeholder="Full name"></label>
-  <label>Mobile number<input id="customerPhone" inputmode="numeric" maxlength="15" placeholder="10-digit mobile number"></label>
-  <button id="requestStamp">Request stamp</button><p id="customerMessage" class="muted"></p>
-  <hr><h2>Place an order</h2><div id="customerMenu"></div>
-  <label>Your name<input id="orderName" maxlength="80" placeholder="Full name"></label>
-  <label>Mobile number<input id="orderPhone" inputmode="numeric" maxlength="15" placeholder="Mobile number"></label>
-  <label>Order notes (optional)<textarea id="orderNotes" placeholder="Any instructions"></textarea></label>
-  <button id="placeOrder">Place order</button><p id="orderMessage" class="muted"></p>
-</section>
-</main><footer>MOMO BUS • Shop management</footer>
-<script src="firebase-config.js"></script><script src="app.js"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOMO BUS Cafe</title><link rel="stylesheet" href="style.css"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body>
+<header><a class="logo" href="./">MOMO <i>BUS</i><small>CAFE • FRESH & DELICIOUS</small></a><nav><a href="?manual=user">How to order</a><button id="openCart">Cart <b id="cartCount">0</b></button><a href="?admin=1">Partner</a></nav></header>
+<div id="customer"><section class="hero"><div><small>WELCOME TO MOMO BUS</small><h1>Good food.<br><em>Good mood.</em></h1><p>Freshly made favourites, ready when you are.</p><a href="#menu">Explore menu ↓</a></div><div class="hero-mark">MB</div></section><main><div class="heading" id="menu"><div><small>OUR MENU</small><h2>What are you craving?</h2></div><input id="search" placeholder="Search menu…"></div><div id="categories" class="categories"></div><div id="menuGrid" class="grid">Loading menu…</div></main><section class="rewards"><div><small>MOMO BUS REWARDS</small><h2>Every visit brings you closer to a treat.</h2><p>Request a stamp after your purchase. A partner approves it.</p></div><button id="openStamp">Get a stamp</button></section><footer>MOMO BUS • Customer portal <a href="?manual=user">Customer guide</a></footer></div>
+<div id="admin" class="hidden"><aside><b class="logo">MOMO <i>BUS</i><small>PARTNER DESK</small></b><p id="identity">Partner</p><nav id="tabs"><button data-tab="dashboard">Overview</button><button data-tab="orders">Orders <b id="orderCount">0</b></button><button data-tab="menu">Menu & combos</button><button data-tab="coupons">Coupons</button><button data-tab="customers">Customers & stamps</button><button data-tab="billing">Billing / POS</button><button data-tab="settings">Settings & QR</button><button data-tab="manual">Partner manual</button></nav><button id="logout">Log out</button></aside><main class="adminmain"><div id="login" class="card login"><small>PARTNER ACCESS</small><h1>Welcome back.</h1><label>Email<input id="email" type="email"></label><label>Password<input id="password" type="password"></label><button id="loginBtn">Sign in</button><p id="loginError"></p></div><div id="adminContent" class="hidden"><h1 id="pageTitle">Overview</h1>
+<section id="tab-dashboard" class="page"><div class="metrics"><article>Today's sales<b id="sales">₹0</b></article><article>Pending orders<b id="pendingOrders">0</b></article><article>Pending stamps<b id="pendingStamps">0</b></article><article>Customers<b id="customerCount">0</b></article></div><div class="card"><h2>Customer QR code</h2><p>Print this QR for customers. It opens the customer-only portal.</p><div id="qr"></div><p id="qrUrl"></p><button id="printQr">Print QR</button></div><div class="card"><h2>Latest orders</h2><div id="latest"></div></div></section>
+<section id="tab-orders" class="page hidden"><div class="card"><h2>Online orders</h2><div id="orders"></div></div></section>
+<section id="tab-menu" class="page hidden"><div class="card"><h2>Add / edit menu item or combo</h2><form id="productForm"><input id="pid" type="hidden"><div class="fields"><label>Name<input id="pname" required></label><label>Category<input id="pcat" required placeholder="Momos, Drinks, Combos"></label><label>Price ₹<input id="pprice" type="number" min="0" step=".01" required></label><label>Old price ₹<input id="pold" type="number" min="0" step=".01"></label></div><label>Description<textarea id="pdesc"></textarea></label><label>Combo contents (optional)<input id="pcombo" placeholder="6 momos + drink"></label><label>High quality photo (JPG/PNG/WebP)<input id="pimage" type="file" accept="image/*"></label><div id="preview"></div><button>Save item</button><button type="button" class="soft" id="clearProduct">Clear</button><p id="productMsg"></p></form></div><div class="card"><h2>Published menu</h2><div id="products"></div></div></section>
+<section id="tab-coupons" class="page hidden"><div class="card"><h2>Create promo code</h2><form id="couponForm"><div class="fields"><label>Code<input id="ccode" required></label><label>Type<select id="ctype"><option value="percent">Percentage</option><option value="flat">Flat ₹</option></select></label><label>Discount value<input id="cvalue" type="number" min=".01" required></label><label>Minimum order ₹<input id="cmin" type="number" min="0" value="0"></label><label>Max discount ₹ (optional)<input id="cmax" type="number" min="0"></label><label>Usage limit (0 unlimited)<input id="climit" type="number" min="0" value="0"></label></div><label><input id="cactive" type="checkbox" checked> Active</label><button>Save coupon</button></form><p id="couponMsg"></p></div><div class="card"><h2>Coupons</h2><div id="coupons"></div></div></section>
+<section id="tab-customers" class="page hidden"><div class="card"><h2>Stamp requests</h2><div id="stamps"></div></div><div class="card"><h2>Customer records</h2><div id="customers"></div></div></section>
+<section id="tab-billing" class="page hidden"><div class="billlayout"><div class="card"><h2>Counter billing</h2><div class="fields"><label>Customer name<input id="bname"></label><label>Mobile<input id="bphone" inputmode="numeric"></label></div><input id="posSearch" placeholder="Find menu item"><div id="pos"></div></div><div class="card"><h2>Current bill</h2><div id="billItems"></div><p>Subtotal: <b id="subtotal">₹0</b></p><label>Coupon code<input id="billCoupon"></label><button class="soft" id="applyBillCoupon">Apply coupon</button><p id="billCouponMsg"></p><h2>Total: <b id="grand">₹0</b></h2><button id="saveBill">Save & print bill</button><p id="billMsg"></p></div></div><div class="card"><h2>Recent bills</h2><div id="recentBills"></div></div></section>
+<section id="tab-settings" class="page hidden"><div class="card"><h2>Shop settings</h2><form id="settingsForm"><div class="fields"><label>Shop name<input id="shopName" value="MOMO BUS"></label><label>Phone<input id="shopPhone"></label><label>Stamps required<input id="stampGoal" type="number" min="1" value="10"></label><label>Free reward description<input id="reward" placeholder="1 free plate momos"></label></div><button>Save settings</button></form><p id="settingsMsg"></p></div><div class="card"><h2>QR code</h2><p id="settingsQr"></p></div></section>
+<section id="tab-manual" class="page hidden"><div class="card manual"><h2>Partner manual</h2><h3>Orders</h3><p>Review customer name, mobile, selected items and notes. Accept, reject or update status from Orders.</p><h3>Menu & combos</h3><p>Add item name, category, price, description and a clear product photo. To make a combo, add it as a menu item and fill Combo contents. Edit later to change price, details or photo.</p><h3>Coupons</h3><p>Create a unique code, choose percentage or flat discount, minimum order, optional maximum discount and usage limit. Deactivate a coupon to stop use.</p><h3>Billing</h3><p>Add customer details, press + on menu items, check live cart and total, apply coupon if eligible, then Save & print bill.</p><h3>Stamps</h3><p>Verify a qualifying purchase before approving a stamp request. Both partners use their own accounts. Keep customer data private.</p></div></section></div></main></div>
+<div id="cart" class="drawer hidden"><div class="drawerhead"><h2>Your cart</h2><button id="closeCart">✕</button></div><div id="cartItems"></div><p>Subtotal <b id="cartSubtotal">₹0</b></p><label>Promo code<input id="promo"></label><button class="soft" id="applyPromo">Apply coupon</button><p id="promoMsg"></p><p>Discount <b id="cartDiscount">₹0</b></p><h2>Total <b id="cartTotal">₹0</b></h2><label>Name<input id="buyerName"></label><label>Mobile<input id="buyerPhone" inputmode="numeric"></label><label>Notes<textarea id="buyerNotes"></textarea></label><button id="placeOrder">Place order</button><p id="orderMsg"></p></div>
+<div id="stampModal" class="modal hidden"><div class="modalcard"><button id="closeStamp" class="close">✕</button><small>REWARDS</small><h2>Request your stamp</h2><label>Name<input id="stampName"></label><label>Mobile<input id="stampPhone" inputmode="numeric"></label><button id="sendStamp">Submit request</button><p id="stampMsg"></p></div></div>
+<div id="manualUser" class="manualview hidden"><div class="card"><a href="./">← Back to menu</a><small>CUSTOMER GUIDE</small><h1>How to order</h1><ol><li>Browse categories and tap Add on items you want.</li><li>Open Cart to change quantities and check the running total.</li><li>Enter a promo code provided by MOMO BUS. Eligible discounts show before checkout.</li><li>Enter your name and mobile, review your order and place it.</li><li>The shop will confirm your order. For loyalty, submit a stamp request after a qualifying purchase; a partner must approve it.</li></ol><p>Your contact details are used for shop orders and loyalty requests.</p></div></div>
+<script src="firebase-config.js"></script><script src="app.js"></script></body></html>

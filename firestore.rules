@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth!=null;}
+  function partner(){return signedIn() && exists(/databases/$(database)/documents/partners/$(request.auth.token.email));}
+  match /partners/{email}{allow read: if signedIn()&&request.auth.token.email==email;allow write:false;}
+  match /settings/{id}{allow read:true;allow write:if partner();}
+  match /products/{id}{allow read:true;allow create,update,delete:if partner();}
+  match /coupons/{id}{allow read:if resource.data.active==true;allow create,update,delete:if partner();}
+  match /stampRequests/{id}{allow create:if request.resource.data.name is string&&request.resource.data.name.size()>=2&&request.resource.data.phone is string&&request.resource.data.phone.matches('^[0-9]{10,15}$')&&request.resource.data.status=='Pending';allow read,update:if partner();allow delete:false;}
+  match /customers/{phone}{allow read,write:if partner();}
+  match /orders/{id}{allow create:if request.resource.data.name is string&&request.resource.data.phone is string&&request.resource.data.phone.matches('^[0-9]{10,15}$')&&request.resource.data.items is list&&request.resource.data.items.size()>0&&request.resource.data.status=='Pending';allow read,update:if partner();allow delete:false;}
+  match /bills/{id}{allow read,create:if partner();allow update,delete:false;}
+ }
+}
