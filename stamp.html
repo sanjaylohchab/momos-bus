@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a14">
+<title>MOMO BUS — My Stamps</title>
+<meta name="description" content="Check your MOMO BUS loyalty stamps, request a stamp, and see how close you are to your reward.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stamp.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="MOMO BUS home">
+    <span class="mark">M</span>
+    <span class="brand-text">MOMO <b>BUS</b><small>THE FLAVOR ROUTE</small></span>
+  </a>
+  <a class="home-link" href="./">← Menu</a>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">★ LOYALTY STAMPS ★</p>
+  <h1>Every bite<br><em>earns a stamp.</em></h1>
+  <p>Check your stamps with your mobile number — no login, no password.</p>
+</section>
+
+<nav class="tabs" aria-label="Stamp page sections">
+  <button id="tabCustomer" class="tab selected" type="button">My Stamps</button>
+  <button id="tabPartner" class="tab" type="button">Partner</button>
+</nav>
+
+<main>
+  <!-- ================= CUSTOMER ================= -->
+  <section id="customerSection">
+    <div class="card">
+      <h2>🎟️ My stamp card</h2>
+      <form id="checkForm" novalidate>
+        <label for="checkPhone">Your mobile number</label>
+        <div class="row">
+          <input id="checkPhone" name="phone" type="tel" inputmode="numeric"
+                 autocomplete="tel" placeholder="98765 43210" maxlength="15">
+          <button class="cta" type="submit" id="checkBtn">Show my stamps</button>
+        </div>
+        <p id="checkMessage" class="form-msg" aria-live="polite"></p>
+      </form>
+
+      <div id="stampCard" class="stamp-card hidden" aria-live="polite">
+        <div class="stamp-card-head">
+          <span>MOMO BUS</span>
+          <span id="cardPhone" class="card-phone"></span>
+        </div>
+        <div id="stampDots" class="stamp-dots" aria-hidden="true"></div>
+        <p class="stamp-total"><b id="stampCount">0</b> <span id="stampCountWord">stamps</span></p>
+        <p id="stampProgress" class="stamp-progress"></p>
+        <p id="stampReward" class="stamp-reward hidden"></p>
+        <div class="stamp-card-foot">
+          <span>Fresh • Hot • Hygienic</span>
+          <button id="forgetPhone" class="link-btn" type="button">Use another number</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🥟 Request a stamp</h2>
+      <p class="muted">Just ordered? Send a request and the partner will add your stamp.</p>
+      <form id="requestForm" novalidate>
+        <label for="requestName">Your name</label>
+        <input id="requestName" name="name" type="text" autocomplete="name"
+               placeholder="Your name" maxlength="80">
+        <label for="requestPhone">Mobile number</label>
+        <input id="requestPhone" name="phone" type="tel" inputmode="numeric"
+               autocomplete="tel" placeholder="98765 43210" maxlength="15">
+        <button class="cta full" type="submit" id="requestBtn">Request stamp</button>
+        <p id="requestMessage" class="form-msg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= PARTNER ================= -->
+  <section id="partnerSection" class="hidden">
+    <div class="card" id="loginCard">
+      <h2>🔐 Partner login</h2>
+      <p class="muted">Sign in with your partner email or mobile number and password.</p>
+      <form id="loginForm" novalidate>
+        <label for="loginId">Email or mobile number</label>
+        <input id="loginId" name="loginId" type="text" autocomplete="username"
+               placeholder="Email or 10-digit mobile">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password"
+               autocomplete="current-password" placeholder="Password">
+        <button class="cta full" type="submit" id="loginBtn">Sign in</button>
+        <p id="loginMessage" class="form-msg" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div id="partnerDash" class="hidden">
+      <div class="dash-head">
+        <p id="dashUser" class="muted"></p>
+        <button id="logoutBtn" class="ghost-btn" type="button">Log out</button>
+      </div>
+      <div id="legacyBanner" class="legacy-banner hidden">
+        <p><b id="legacyText">Old approved stamps found.</b><br>
+        <span>These were approved before stamp counting started, so customers
+        cannot see them yet. Add them once — they can never be counted twice.</span></p>
+        <button id="legacyBtn" class="cta" type="button">Add old approved stamps</button>
+      </div>
+
+      <div class="card">
+        <h2>⏳ Pending stamp requests</h2>
+        <div id="pendingList"><p class="muted">Loading…</p></div>
+      </div>
+
+      <div class="card">
+        <h2>➕ Add stamp directly</h2>
+        <p class="muted">For a walk-in customer standing at the cart.</p>
+        <form id="directForm" novalidate>
+          <label for="directName">Customer name</label>
+          <input id="directName" name="name" type="text" placeholder="Customer name" maxlength="80">
+          <label for="directPhone">Mobile number</label>
+          <input id="directPhone" name="phone" type="tel" inputmode="numeric"
+                 placeholder="98765 43210" maxlength="15">
+          <button class="cta full" type="submit" id="directBtn">Add 1 stamp</button>
+          <p id="directMessage" class="form-msg" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>👥 Customers &amp; stamps</h2>
+        <p class="muted">Sorted by most stamps first.</p>
+        <input id="customerSearch" type="search" placeholder="Search name or mobile…"
+               aria-label="Search customers">
+        <div id="customerList"><p class="muted">Loading…</p></div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ Stamp settings</h2>
+        <form id="settingsForm" novalidate>
+          <label for="goalInput">Stamps needed for the reward</label>
+          <input id="goalInput" name="goal" type="number" min="1" max="50" step="1">
+          <label for="rewardInput">Reward text (shown to customers)</label>
+          <input id="rewardInput" name="rewardText" type="text" maxlength="120"
+                 placeholder="e.g. 1 plate Veg Steam Momos FREE">
+          <button class="cta full" type="submit" id="settingsBtn">Save settings</button>
+          <p id="settingsMessage" class="form-msg" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>MOMO BUS</b> — The Flavor Route</p>
+  <p class="muted">Fresh • Hot • Hygienic</p>
+</footer>
+
+<div id="toast" class="toast hidden" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="stamp.js"></script>
+</body>
+</html>

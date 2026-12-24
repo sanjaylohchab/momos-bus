@@ -1,0 +1,202 @@
+/* MOMO BUS — loyalty stamps (stamp.html)
+   Dark green / black + gold, matching the printed menu poster.
+   Mobile-first, no horizontal overflow. */
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(900px 480px at 50% -120px, #123528 0%, rgba(18,53,40,0) 60%),
+    linear-gradient(180deg, #071a14 0%, #04100c 100%);
+  color: #f7efdc;
+  min-height: 100vh;
+}
+.hidden { display: none !important; }
+.muted { color: #c9bfa4; font-size: .94rem; line-height: 1.45; }
+
+/* ---------- header / hero ---------- */
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 14px 18px; max-width: 780px; margin: 0 auto;
+}
+.brand { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; min-width: 0; }
+.mark {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  font-family: "Playfair Display", serif; font-weight: 800; font-size: 1.35rem;
+  color: #1a1206; background: linear-gradient(145deg, #f3d27a, #c9962e);
+  box-shadow: 0 4px 16px rgba(212,175,55,.35);
+}
+.brand-text { font-weight: 800; letter-spacing: .04em; line-height: 1.1; }
+.brand-text b { color: #e9c766; }
+.brand-text small { display: block; font-size: .62rem; letter-spacing: .28em; color: #c9bfa4; font-weight: 600; }
+.home-link {
+  color: #e9c766; text-decoration: none; font-weight: 700; font-size: .92rem;
+  border: 1px solid rgba(212,175,55,.55); border-radius: 999px; padding: 8px 14px;
+  white-space: nowrap;
+}
+.hero { text-align: center; padding: 18px 20px 6px; max-width: 780px; margin: 0 auto; }
+.eyebrow { color: #e9c766; letter-spacing: .3em; font-size: .72rem; font-weight: 700; margin: 0 0 10px; }
+.hero h1 {
+  font-family: "Playfair Display", serif; font-size: clamp(2rem, 8vw, 3.1rem);
+  line-height: 1.08; margin: 0 0 10px; color: #fdf6e0;
+}
+.hero h1 em { color: #e9c766; font-style: italic; }
+.hero p { color: #d8cdae; margin: 0 auto; max-width: 30rem; line-height: 1.5; }
+
+/* ---------- tabs ---------- */
+.tabs {
+  display: flex; gap: 8px; max-width: 780px; margin: 22px auto 0; padding: 0 16px;
+}
+.tab {
+  flex: 1; padding: 13px 10px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 1rem;
+  color: #e9c766; background: rgba(212,175,55,.08);
+  border: 1px solid rgba(212,175,55,.5);
+}
+.tab.selected {
+  color: #1a1206; background: linear-gradient(145deg, #f3d27a, #c9962e);
+  border-color: transparent; box-shadow: 0 6px 20px rgba(212,175,55,.3);
+}
+
+/* ---------- layout / cards ---------- */
+main { max-width: 780px; margin: 0 auto; padding: 18px 16px 8px; }
+.card {
+  background: linear-gradient(180deg, rgba(255,248,225,.06), rgba(255,248,225,.025));
+  border: 1px solid rgba(212,175,55,.35);
+  border-radius: 20px; padding: 20px 18px; margin-bottom: 18px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+}
+.card h2 { margin: 0 0 8px; font-size: 1.22rem; color: #fdf6e0; }
+.card p { margin: 6px 0; }
+
+label { display: block; font-weight: 700; font-size: .9rem; margin: 14px 0 6px; color: #efe3c2; }
+input {
+  width: 100%; padding: 13px 14px; border-radius: 12px; font: inherit; font-size: 1rem;
+  color: #fdf6e0; background: rgba(0,0,0,.35);
+  border: 1px solid rgba(212,175,55,.4); outline: none;
+}
+input:focus { border-color: #e9c766; box-shadow: 0 0 0 3px rgba(212,175,55,.25); }
+input::placeholder { color: #8f8468; }
+.row { display: flex; gap: 10px; }
+.row input { flex: 1 1 auto; min-width: 0; }
+.row .cta { flex: 0 0 auto; }
+
+.cta {
+  padding: 13px 20px; border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 1rem; color: #1a1206;
+  background: linear-gradient(145deg, #f3d27a, #c9962e);
+  box-shadow: 0 6px 18px rgba(212,175,55,.28);
+}
+.cta:active { transform: translateY(1px); }
+.cta:disabled { opacity: .55; cursor: wait; }
+.cta.full { width: 100%; margin-top: 18px; }
+.ghost-btn {
+  padding: 9px 16px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 700;
+  color: #e9c766; background: transparent; border: 1px solid rgba(212,175,55,.55);
+}
+.link-btn {
+  padding: 4px 2px; border: 0; background: none; cursor: pointer; font: inherit;
+  font-size: .86rem; font-weight: 700; color: #e9c766; text-decoration: underline;
+}
+.form-msg { min-height: 1.2em; font-size: .94rem; line-height: 1.45; color: #a7e8b0; }
+.form-msg.error { color: #ffb3a0; }
+
+/* ---------- the stamp card ---------- */
+.stamp-card {
+  margin-top: 20px; border-radius: 18px; padding: 18px;
+  background:
+    radial-gradient(420px 200px at 50% -60px, rgba(212,175,55,.22), rgba(212,175,55,0) 65%),
+    linear-gradient(160deg, #0d2b20, #06150f);
+  border: 1.5px dashed rgba(212,175,55,.75);
+  text-align: center;
+}
+.stamp-card-head {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-weight: 800; letter-spacing: .14em; font-size: .8rem; color: #e9c766;
+}
+.card-phone { letter-spacing: .06em; color: #d8cdae; }
+.stamp-dots {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  margin: 20px auto 6px; max-width: 420px;
+}
+.dot {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.35rem;
+  border: 2px dashed rgba(212,175,55,.55); color: rgba(233,199,102,.35);
+  background: rgba(0,0,0,.25);
+}
+.dot.filled {
+  border: 2px solid #e9c766; color: #1a1206;
+  background: radial-gradient(circle at 35% 30%, #f7de96, #c9962e);
+  box-shadow: 0 4px 14px rgba(212,175,55,.45);
+  transform: rotate(-6deg);
+}
+.stamp-total { font-size: 1.15rem; margin: 12px 0 2px; }
+.stamp-total b { font-size: 2rem; color: #e9c766; }
+.stamp-progress { color: #efe3c2; margin: 4px 0; }
+.stamp-reward {
+  display: inline-block; margin: 10px auto 2px; padding: 9px 16px; border-radius: 999px;
+  background: rgba(212,175,55,.16); border: 1px solid rgba(212,175,55,.6);
+  color: #f3d27a; font-weight: 800;
+}
+.stamp-card-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(212,175,55,.25);
+  font-size: .8rem; letter-spacing: .12em; color: #c9bfa4;
+}
+
+/* ---------- partner ---------- */
+.dash-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+.dash-head p { margin: 0; overflow-wrap: anywhere; }
+.legacy-banner {
+  border: 1.5px solid #e9c766; border-radius: 18px; padding: 18px; margin-bottom: 18px;
+  background: linear-gradient(160deg, rgba(212,175,55,.2), rgba(212,175,55,.06));
+}
+.legacy-banner p { margin: 0 0 14px; line-height: 1.5; }
+.legacy-banner span { color: #e6d9b8; font-size: .94rem; }
+
+.list-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 4px; border-bottom: 1px solid rgba(212,175,55,.18);
+}
+.list-row:last-child { border-bottom: 0; }
+.list-main { flex: 1 1 180px; min-width: 0; }
+.list-main b { display: block; color: #fdf6e0; overflow-wrap: anywhere; }
+.list-main small { color: #c9bfa4; display: block; margin-top: 2px; line-height: 1.4; }
+.stamp-badge {
+  flex: 0 0 auto; min-width: 64px; text-align: center; padding: 8px 10px;
+  border-radius: 14px; border: 1px solid rgba(212,175,55,.6);
+  background: rgba(212,175,55,.12); color: #f3d27a; font-weight: 800; line-height: 1.15;
+}
+.stamp-badge small { display: block; font-size: .68rem; letter-spacing: .1em; color: #c9bfa4; font-weight: 700; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.small-btn {
+  padding: 10px 14px; border-radius: 10px; cursor: pointer; font: inherit;
+  font-weight: 800; font-size: .92rem; border: 1px solid rgba(212,175,55,.55);
+  color: #e9c766; background: rgba(212,175,55,.08); text-decoration: none;
+  display: inline-grid; place-items: center;
+}
+.small-btn.approve { color: #1a1206; background: linear-gradient(145deg, #f3d27a, #c9962e); border-color: transparent; }
+.small-btn.danger { color: #ffb3a0; border-color: rgba(255,150,120,.55); background: rgba(255,120,90,.08); }
+.small-btn:disabled { opacity: .55; cursor: wait; }
+#customerSearch { margin: 8px 0 6px; }
+
+/* ---------- footer / toast ---------- */
+footer { text-align: center; padding: 26px 16px 40px; color: #efe3c2; }
+footer p { margin: 4px 0; }
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  max-width: min(92vw, 440px); padding: 13px 20px; border-radius: 999px; z-index: 50;
+  background: #f3d27a; color: #1a1206; font-weight: 800; text-align: center;
+  box-shadow: 0 12px 32px rgba(0,0,0,.45);
+}
+
+@media (max-width: 480px) {
+  .row { flex-direction: column; }
+  .row .cta { width: 100%; }
+  .dot { width: 46px; height: 46px; font-size: 1.2rem; }
+  .stamp-badge { min-width: 56px; }
+}
