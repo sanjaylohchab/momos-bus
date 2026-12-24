@@ -124,10 +124,82 @@ function computeBill(cart, coupon, fulfilment, settings) {
   };
 }
 
+/* Exact date + time with seconds, always in India time (Asia/Kolkata),
+   whatever timezone the phone is set to. Accepts a Firestore Timestamp,
+   a Date, epoch millis or an ISO string. */
+function toMillis(value) {
+  if (value == null) return NaN;
+  if (typeof value === 'number') return value;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  if (value instanceof Date) return value.getTime();
+  return new Date(value).getTime();
+}
+function formatIST(value, withSeconds) {
+  const ms = toMillis(value);
+  if (!isFinite(ms)) return '';
+  const opts = {
+    timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true
+  };
+  if (withSeconds !== false) opts.second = '2-digit';
+  return new Intl.DateTimeFormat('en-IN', opts).format(new Date(ms)) + ' IST';
+}
+
+/* A datetime-local value ("2026-12-24T18:00") read as India wall-clock
+   time, converted to epoch millis. Returns NaN when unusable. */
+function parseISTDateTimeLocal(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || '').trim());
+  if (!m) return NaN;
+  const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  return utc - (5 * 60 + 30) * 60000; // IST is UTC+5:30, no DST
+}
+
+/* Scheduled pickup choice from checkout.
+   choice: 'asap' | 'in20' | 'in30' | 'custom'; customValue is the
+   datetime-local string. A chosen time may be at most 2 minutes in the
+   past (clock grace) and at most 24 hours ahead.
+   Returns {ok, pickupType, scheduledForMs, error}. */
+function validateScheduledPickup(choice, customValue, nowMs) {
+  const now = isFinite(nowMs) ? nowMs : Date.now();
+  if (choice === 'in20' || choice === 'in30') {
+    return { ok: true, pickupType: 'scheduled',
+             scheduledForMs: now + (choice === 'in20' ? 20 : 30) * 60000, error: '' };
+  }
+  if (choice === 'custom') {
+    const ms = parseISTDateTimeLocal(customValue);
+    if (!isFinite(ms)) {
+      return { ok: false, pickupType: 'scheduled', scheduledForMs: null,
+               error: 'Please choose the date and time you will reach the cart.' };
+    }
+    if (ms < now - 2 * 60000) {
+      return { ok: false, pickupType: 'scheduled', scheduledForMs: null,
+               error: 'That pickup time has already passed. Please choose a time ahead.' };
+    }
+    if (ms > now + 24 * 3600000) {
+      return { ok: false, pickupType: 'scheduled', scheduledForMs: null,
+               error: 'Pickup can be scheduled up to 24 hours ahead only.' };
+    }
+    return { ok: true, pickupType: 'scheduled', scheduledForMs: ms, error: '' };
+  }
+  return { ok: true, pickupType: 'asap', scheduledForMs: null, error: '' };
+}
+
+/* Remove exactly one pending-stamp time (the one being approved or
+   rejected) from a list of epoch millis. Returns a new array. */
+function removeOnePendingTime(timesMs, targetMs) {
+  const list = Array.isArray(timesMs) ? timesMs.slice() : [];
+  const idx = list.findIndex(ms => Math.abs(ms - targetMs) < 1000);
+  if (idx >= 0) list.splice(idx, 1);
+  else if (list.length) list.shift(); // mirror drifted: drop the oldest
+  return list;
+}
+
 const Pure = {
   SUPER_ADMINS, ORDER_STATUSES, esc, money, normalizeMobile, loginIdToEmail,
   isMobileLogin, makeOrderCode, parseTimeToMinutes, formatTime, shopOpenState,
-  couponDiscount, computeBill
+  couponDiscount, computeBill, toMillis, formatIST, parseISTDateTimeLocal,
+  validateScheduledPickup, removeOnePendingTime
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
 if (typeof document === 'undefined') return; // node test run: stop here
@@ -566,8 +638,42 @@ function openCart(show) {
   $('#shade').classList.toggle('show', show);
 }
 function onFulfilmentChange() {
-  $('#deliveryFields').classList.toggle('hidden', currentFulfilment() !== 'Delivery');
+  const delivery = currentFulfilment() === 'Delivery';
+  $('#deliveryFields').classList.toggle('hidden', !delivery);
+  // Scheduled time is a pickup feature; delivery stays as-soon-as-possible.
+  const pickupChoice = $('#pickupTimeChoice');
+  if (pickupChoice) pickupChoice.classList.toggle('hidden', delivery);
   renderBill();
+}
+
+/* Current scheduled-pickup selection from checkout (pickup orders only). */
+function currentPickupSchedule() {
+  if (currentFulfilment() === 'Delivery') {
+    return { ok: true, pickupType: 'asap', scheduledForMs: null, error: '' };
+  }
+  const checked = document.querySelector('input[name="pickupWhen"]:checked');
+  const choice = checked ? checked.value : 'asap';
+  const custom = $('#pickupDateTime') ? $('#pickupDateTime').value : '';
+  return validateScheduledPickup(choice, custom, Date.now());
+}
+function onPickupWhenChange() {
+  const checked = document.querySelector('input[name="pickupWhen"]:checked');
+  const choice = checked ? checked.value : 'asap';
+  const input = $('#pickupDateTime');
+  const hint = $('#pickupHint');
+  if (input) input.classList.toggle('hidden', choice !== 'custom');
+  if (!hint) return;
+  const schedule = currentPickupSchedule();
+  if (schedule.pickupType === 'scheduled' && schedule.ok) {
+    hint.textContent = '⏰ Your order will be kept ready for pickup at ' +
+      formatIST(schedule.scheduledForMs, false) + '.';
+    hint.classList.remove('hidden');
+  } else if (choice === 'custom' && input && input.value && !schedule.ok) {
+    hint.textContent = schedule.error;
+    hint.classList.remove('hidden');
+  } else {
+    hint.classList.add('hidden');
+  }
 }
 
 async function applyCoupon() {
@@ -606,7 +712,9 @@ function orderWhatsAppLink(order) {
     'Total: ' + money(order.total) + ' (' + order.payment + ')',
     order.fulfilment === 'Delivery'
       ? 'Delivery to: ' + order.address + (order.landmark ? ', ' + order.landmark : '')
-      : 'Pickup from cart',
+      : (order.pickupType === 'scheduled' && order.scheduledFor
+          ? 'Scheduled pickup at ' + formatIST(order.scheduledFor, false) + ' — please keep it ready'
+          : 'Pickup from cart'),
     'Name: ' + order.name + ', Mobile: ' + order.phone
   ];
   return 'https://wa.me/91' + wa + '?text=' + encodeURIComponent(lines.join('\n'));
@@ -632,7 +740,9 @@ function showOrderSuccess(order) {
         '<div class="bill-row grand"><span>Total (' + esc(order.payment) + ')</span><span>' + money(order.total) + '</span></div>' +
       '</div>' +
       '<p class="muted">' + esc(order.fulfilment) +
-        (prep ? ' • Ready in about ' + prep + ' minutes' : '') + '</p>' +
+        (order.pickupType === 'scheduled' && order.scheduledFor
+          ? ' • ⏰ Pickup at ' + esc(formatIST(order.scheduledFor, false))
+          : (prep ? ' • Ready in about ' + prep + ' minutes' : '')) + '</p>' +
       '<div class="success-actions">' +
         (waLink ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + esc(waLink) + '">Send order on WhatsApp</a>' : '') +
         '<button type="button" class="cta ghost" id="successTrack">Track this order</button>' +
@@ -677,6 +787,8 @@ async function placeOrder(event) {
   if (fulfilment === 'Delivery' && address.length < 8) {
     message.textContent = 'Please write your full delivery address.'; return;
   }
+  const schedule = currentPickupSchedule();
+  if (!schedule.ok) { message.textContent = schedule.error; return; }
   const bill = computeBill(cart, coupon, fulfilment, settings);
   if (bill.belowMinimum) {
     message.textContent = 'Minimum delivery order is ' + money(bill.minOrder) + '. Please add a little more.';
@@ -704,6 +816,8 @@ async function placeOrder(event) {
       coupon: coupon ? coupon.code : null,
       fulfilment, address: fulfilment === 'Delivery' ? address : '',
       landmark: fulfilment === 'Delivery' ? landmark : '',
+      pickupType: schedule.pickupType,
+      scheduledFor: schedule.scheduledForMs ? new Date(schedule.scheduledForMs) : null,
       payment, status: 'Pending', source: 'website', createdAt: serverTime()
     };
     try {
@@ -711,6 +825,8 @@ async function placeOrder(event) {
       batch.set(db.collection('orders').doc(), order);
       batch.set(db.collection('orderStatus').doc(orderCode), {
         status: 'Pending', total: bill.total, phoneHash,
+        pickupType: schedule.pickupType,
+        scheduledFor: schedule.scheduledForMs ? new Date(schedule.scheduledForMs) : null,
         createdAt: serverTime(), updatedAt: serverTime()
       });
       await batch.commit();
@@ -732,6 +848,7 @@ async function placeOrder(event) {
   $('#couponMessage').textContent = '';
   form.reset();
   onFulfilmentChange();
+  onPickupWhenChange();
   renderCart();
   showOrderSuccess(placed);
 }
@@ -780,6 +897,9 @@ async function checkTracking() {
     const current = Math.max(0, steps.indexOf(data.status));
     result.innerHTML =
       '<p style="text-align:center"><b>' + esc(code) + '</b> • Total ' + money(data.total) + '</p>' +
+      (data.pickupType === 'scheduled' && data.scheduledFor
+        ? '<p class="scheduled-line">⏰ Pickup at ' + esc(formatIST(data.scheduledFor, false)) + '</p>'
+        : '') +
       '<div class="track-steps">' + steps.map((step, i) =>
         '<div class="track-step' + (i <= current ? ' done' : '') + '"><i>' + icons[i] + '</i>' + step + '</div>'
       ).join('') + '</div>' +
@@ -807,14 +927,35 @@ async function requestStamp(event) {
   if (!phone) { message.textContent = 'Please write a correct 10-digit mobile number.'; return; }
   if (!db) { message.textContent = 'Could not send the request. Try again.'; return; }
   try {
-    await db.collection('stampRequests').add({
-      name, phone, status: 'Pending', createdAt: serverTime()
+    // Request + pending mirror on the customer's stamp card are written
+    // together, so the customer can see this pending stamp (with its
+    // exact IST time) on stamp.html straight away.
+    const now = new Date();
+    await db.runTransaction(async tx => {
+      const cardRef = db.collection('stampCards').doc(phone);
+      const cardSnap = await tx.get(cardRef);
+      const card = cardSnap.exists ? cardSnap.data() : {};
+      const pendingTimes = Array.isArray(card.pendingTimes) ? card.pendingTimes.slice() : [];
+      const pendingCount = (Number.isInteger(card.pendingCount)
+        ? card.pendingCount : pendingTimes.length) + 1;
+      if (pendingCount > 50) throw new Error('too-many-pending');
+      pendingTimes.push(now);
+      tx.set(db.collection('stampRequests').doc(), {
+        name, phone, status: 'Pending', createdAt: now
+      });
+      tx.set(cardRef, {
+        phone,
+        stamps: Math.max(0, Math.floor(Number(card.stamps) || 0)),
+        pendingCount, pendingTimes, updatedAt: now
+      }, { merge: true });
     });
     message.className = 'form-msg';
-    message.textContent = 'Stamp request sent! A partner will approve it. 🎉';
+    message.textContent = 'Stamp request sent! 🎉 It is now pending approval — see it under My Stamps.';
     form.reset();
   } catch (err) {
-    message.textContent = 'Could not send the request. Try again.';
+    message.textContent = err && err.message === 'too-many-pending'
+      ? 'Many stamp requests are already pending for this number. Please wait for approval.'
+      : 'Could not send the request. Try again.';
   }
 }
 
@@ -1018,12 +1159,10 @@ function stopOrdersListener() {
 }
 
 function formatOrderTime(order) {
-  if (order.createdAt && order.createdAt.toDate) {
-    return order.createdAt.toDate().toLocaleString('en-IN', {
-      day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
-    });
-  }
-  return '';
+  return order.createdAt ? formatIST(order.createdAt) : '';
+}
+function isScheduledOrder(order) {
+  return order.pickupType === 'scheduled' && isFinite(toMillis(order.scheduledFor));
 }
 
 function renderOrders(panel, highlightIds) {
@@ -1033,16 +1172,31 @@ function renderOrders(panel, highlightIds) {
       '<p class="muted">No orders yet. New orders will appear here automatically with a sound.</p></div>';
     return;
   }
+  // Active scheduled pickups first (earliest pickup first) so a
+  // "ready by 6 PM" order is never buried; everything else newest first.
+  const sortedOrders = latestOrders.slice().sort((a, b) => {
+    const aSched = isScheduledOrder(a) && ['Pending', 'Preparing'].includes(a.status);
+    const bSched = isScheduledOrder(b) && ['Pending', 'Preparing'].includes(b.status);
+    if (aSched && bSched) return toMillis(a.scheduledFor) - toMillis(b.scheduledFor);
+    if (aSched) return -1;
+    if (bSched) return 1;
+    return toMillis(b.createdAt) - toMillis(a.createdAt);
+  });
   panel.innerHTML = '<div class="panel-card"><h3>Customer orders</h3>' +
-    '<p class="muted">Latest 50 orders. Change the status and the customer can see it in Track Order.</p></div>' +
-    latestOrders.map(order => {
+    '<p class="muted">Latest 50 orders. Scheduled pickups come first. Change the status and the customer can see it in Track Order.</p></div>' +
+    sortedOrders.map(order => {
       const phone = normalizeMobile(order.phone);
       const items = (order.items || []).map(i =>
         esc(i.name) + (i.variantLabel ? ' (' + esc(i.variantLabel) + ')' : '') +
         ' × ' + (Number(i.qty) || 0)).join(', ');
-      return '<article class="order-card' + (highlight.has(order.id) ? ' new-order' : '') + '">' +
+      return '<article class="order-card' + (highlight.has(order.id) ? ' new-order' : '') +
+        (isScheduledOrder(order) ? ' scheduled-order' : '') + '">' +
         '<div class="order-top"><b>' + esc(order.name || 'Customer') + '</b>' +
         '<span class="status-pill ' + esc(order.status || 'Pending') + '">' + esc(order.status || 'Pending') + '</span></div>' +
+        (isScheduledOrder(order)
+          ? '<p class="scheduled-badge">⏰ Scheduled pickup ' +
+            esc(formatIST(order.scheduledFor, false)) + '</p>'
+          : '') +
         '<p class="order-items">' + items + '</p>' +
         '<div class="order-meta">' +
           (order.orderCode ? '<span>Code: <b>' + esc(order.orderCode) + '</b></span>' : '') +
@@ -1398,6 +1552,56 @@ async function renderCouponsAdmin(panel) {
 
 /* ================= Dashboard: loyalty ================= */
 
+/* Approve/reject from the main dashboard does exactly what stamp.html
+   does: pending mirror goes down, approved stamp count goes up, and a
+   history entry with the exact time is written. One transaction. */
+async function handleStampDecisionMain(id, status) {
+  await db.runTransaction(async tx => {
+    const reqRef = db.collection('stampRequests').doc(id);
+    const reqSnap = await tx.get(reqRef);
+    if (!reqSnap.exists) throw new Error('missing');
+    const req = reqSnap.data();
+    if (req.status !== 'Pending') throw new Error('already-handled');
+    const phone = normalizeMobile(req.phone);
+    if (!phone) throw new Error('bad-phone');
+    const cardRef = db.collection('stampCards').doc(phone);
+    const custRef = db.collection('customers').doc(phone);
+    const cardSnap = await tx.get(cardRef);
+    const custSnap = await tx.get(custRef);
+    const card = cardSnap.exists ? cardSnap.data() : {};
+    const current = cardSnap.exists
+      ? Math.max(0, Math.floor(Number(card.stamps) || 0))
+      : (custSnap.exists ? Math.max(0, Math.floor(Number(custSnap.data().stamps) || 0)) : 0);
+    const pendingMs = (Array.isArray(card.pendingTimes) ? card.pendingTimes : [])
+      .map(toMillis).filter(isFinite);
+    const nextPendingMs = removeOnePendingTime(pendingMs, toMillis(req.createdAt));
+    const approved = status === 'Approved';
+    const next = approved ? current + 1 : current;
+
+    tx.update(reqRef, approved
+      ? { status, counted: true, approvedAt: serverTime() }
+      : { status, counted: false });
+    const cardWrite = {
+      phone, stamps: next,
+      pendingCount: nextPendingMs.length,
+      pendingTimes: nextPendingMs.map(ms => new Date(ms)),
+      updatedAt: serverTime()
+    };
+    if (approved) cardWrite.lastStampAt = serverTime();
+    tx.set(cardRef, cardWrite, { merge: true });
+    const custWrite = { phone, stamps: next, updatedAt: serverTime() };
+    if (String(req.name || '').trim()) custWrite.name = String(req.name).trim();
+    if (approved) custWrite.lastStampAt = serverTime();
+    tx.set(custRef, custWrite, { merge: true });
+    if (approved) {
+      tx.set(cardRef.collection('history').doc(), {
+        at: serverTime(), delta: 1, type: 'approved',
+        requestedAt: req.createdAt || null
+      });
+    }
+  });
+}
+
 async function renderLoyaltyAdmin(panel) {
   panel.innerHTML = '<div class="panel-card"><h3>Loyalty stamp requests</h3><p class="muted">Loading…</p></div>';
   let requests = [];
@@ -1411,11 +1615,12 @@ async function renderLoyaltyAdmin(panel) {
     return;
   }
   panel.innerHTML = '<div class="panel-card"><h3>Loyalty stamp requests</h3>' +
+    '<p class="muted">Approving here adds the stamp to the customer card. Full stamp list: <a href="stamp.html">open stamp page</a>.</p>' +
     (requests.length ? requests.map(r => {
       const phone = normalizeMobile(r.phone);
       return '<div class="admin-row"><span><b>' + esc(r.name) + '</b>' +
         '<small>' + esc(r.phone) + ' • ' + esc(r.status || 'Pending') +
-        (r.createdAt && r.createdAt.toDate ? ' • ' + esc(r.createdAt.toDate().toLocaleDateString('en-IN')) : '') +
+        (r.createdAt ? ' • Requested ' + esc(formatIST(r.createdAt)) : '') +
         '</small></span>' +
         '<div class="row-btns">' +
           (phone ? '<a class="small-btn" style="text-decoration:none" href="tel:+91' + phone + '">📞 Call</a>' : '') +
@@ -1429,10 +1634,14 @@ async function renderLoyaltyAdmin(panel) {
 
   const setStatus = async (id, status) => {
     try {
-      await db.collection('stampRequests').doc(id).update({ status });
-      toast('Stamp request ' + status.toLowerCase());
+      await handleStampDecisionMain(id, status);
+      toast(status === 'Approved' ? 'Stamp added to customer card 🎉' : 'Stamp request rejected');
       renderLoyaltyAdmin(panel);
-    } catch (err) { toast('Could not update. Try again.'); }
+    } catch (err) {
+      toast(err && err.message === 'already-handled'
+        ? 'This request was already handled.'
+        : 'Could not update. Try again.');
+    }
   };
   $$('#panel [data-stamp-approve]').forEach(btn => { btn.onclick = () => setStatus(btn.dataset.stampApprove, 'Approved'); });
   $$('#panel [data-stamp-reject]').forEach(btn => { btn.onclick = () => setStatus(btn.dataset.stampReject, 'Rejected'); });
@@ -1695,6 +1904,8 @@ function init() {
   $('#applyCoupon').onclick = applyCoupon;
   $('#orderForm').onsubmit = placeOrder;
   $$('input[name="fulfilment"]').forEach(radio => { radio.onchange = onFulfilmentChange; });
+  $$('input[name="pickupWhen"]').forEach(radio => { radio.onchange = onPickupWhenChange; });
+  if ($('#pickupDateTime')) $('#pickupDateTime').onchange = onPickupWhenChange;
   $('#stampForm').onsubmit = requestStamp;
 
   $('#trackOpen').onclick = () => openTrack();

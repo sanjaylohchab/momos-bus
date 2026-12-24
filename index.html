@@ -26,6 +26,7 @@
     <span><span id="brandName">MOMO <b>BUS</b></span><small>FRESH BITES • BIG DELIGHT</small></span>
   </a>
   <div class="top-actions">
+    <a class="stamps-btn" href="stamp.html">🎟️ My Stamps</a>
     <button id="partnerOpen" class="partner-btn" type="button">Partner</button>
     <button id="cartOpen" class="cartbtn" type="button">Cart <b id="cartCount">0</b></button>
   </div>
@@ -69,6 +70,7 @@
       <p class="eyebrow">A LITTLE EXTRA LOVE</p>
       <h2>Every visit gets you closer to a treat.</h2>
       <p>Enter your details to request a loyalty stamp. A partner will approve it.</p>
+      <p><a class="stamps-link" href="stamp.html">🎟️ See my stamps &amp; pending stamps →</a></p>
     </div>
     <form id="stampForm" novalidate>
       <input name="name" placeholder="Your name" required minlength="2" autocomplete="name">
@@ -102,6 +104,17 @@
         <legend>Pickup or delivery?</legend>
         <label><input type="radio" name="fulfilment" value="Pickup" checked> Pickup from cart</label>
         <label id="deliveryOption"><input type="radio" name="fulfilment" value="Delivery"> Home delivery</label>
+      </fieldset>
+
+      <fieldset class="choice" id="pickupTimeChoice">
+        <legend>When will you pick up?</legend>
+        <label><input type="radio" name="pickupWhen" value="asap" checked> As soon as possible</label>
+        <label><input type="radio" name="pickupWhen" value="in20"> In 20 minutes</label>
+        <label><input type="radio" name="pickupWhen" value="in30"> In 30 minutes</label>
+        <label><input type="radio" name="pickupWhen" value="custom"> Choose time</label>
+        <input id="pickupDateTime" type="datetime-local" class="hidden"
+               aria-label="Choose pickup date and time (India time)">
+        <p id="pickupHint" class="form-msg hidden" aria-live="polite"></p>
       </fieldset>
 
       <input name="name" placeholder="Your name" required minlength="2" autocomplete="name">

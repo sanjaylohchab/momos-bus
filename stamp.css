@@ -200,3 +200,28 @@ footer p { margin: 4px 0; }
   .dot { width: 46px; height: 46px; font-size: 1.2rem; }
   .stamp-badge { min-width: 56px; }
 }
+
+/* ---------- attach batch: pending, history, QR ---------- */
+.pending-box, .history-box {
+  margin-top: 16px; padding: 16px; border-radius: 16px;
+  border: 1px solid rgba(212,175,55,.45); background: rgba(212,175,55,.07);
+}
+.pending-box h3, .history-box h3 { margin: 0 0 6px; color: #f3d27a; font-size: 1.05rem; }
+.time-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.time-list li {
+  padding: 10px 12px; border-radius: 12px; line-height: 1.45;
+  background: rgba(0,0,0,.28); border: 1px solid rgba(212,175,55,.25);
+}
+.time-list small { color: #d8cdae; }
+.customer-history {
+  padding: 6px 14px 14px; border-bottom: 1px solid rgba(212,175,55,.18);
+}
+.customer-history h4 { margin: 8px 0 2px; color: #f3d27a; }
+.sync-btn { margin-top: 14px; }
+.sync-note { font-size: .88rem; }
+.qr-figure { margin: 18px auto 0; text-align: center; }
+.qr-figure img {
+  width: 180px; height: 180px; border-radius: 14px; background: #fff;
+  padding: 8px; box-sizing: border-box;
+}
+.qr-figure figcaption { margin-top: 8px; font-weight: 800; color: #f3d27a; }

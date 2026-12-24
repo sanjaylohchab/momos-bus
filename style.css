@@ -368,3 +368,28 @@ footer button { background: #2c2c2c; color: #fff; padding: 10px 16px; border-rad
   .float-actions a span { display: none; }
   .float-actions a { padding: 12px 14px; font-size: 16px; }
 }
+
+/* ---------- Attach batch: stamps link + scheduled pickup ---------- */
+.stamps-btn {
+  background: #0d2b1f; color: #f3d27a; text-decoration: none;
+  border: 1.5px solid #c9962e; border-radius: 30px;
+  padding: 9px 14px; font-weight: 800; font-size: 13px; white-space: nowrap;
+}
+.stamps-link { color: #f3d27a; font-weight: 800; text-decoration: none; }
+#pickupTimeChoice { align-items: center; }
+#pickupDateTime { width: 100%; margin-top: 4px; }
+#pickupHint { width: 100%; margin: 2px 0 0; color: #8a5c00; font-weight: 700; }
+.scheduled-line {
+  text-align: center; font-weight: 800; color: #8a5c00;
+  background: #fdf0d3; border-radius: 10px; padding: 8px 10px;
+}
+.order-card.scheduled-order { border-color: #c9962e; box-shadow: 0 0 0 3px #e9b95c44; }
+.scheduled-badge {
+  margin: 8px 0 0; display: inline-block; font-weight: 800; font-size: 13px;
+  color: #6b4a00; background: #fdf0d3; border: 1px solid #e9b95c;
+  border-radius: 20px; padding: 5px 12px;
+}
+@media (max-width: 650px) {
+  .stamps-btn { padding: 8px 10px; font-size: 12px; }
+  .brand { letter-spacing: 0; }
+}

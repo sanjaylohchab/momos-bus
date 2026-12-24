@@ -19,7 +19,7 @@
     <span class="mark">M</span>
     <span class="brand-text">MOMO <b>BUS</b><small>THE FLAVOR ROUTE</small></span>
   </a>
-  <a class="home-link" href="./">← Menu</a>
+  <a class="home-link" href="./">🍔 Order food</a>
 </header>
 
 <section class="hero">
@@ -62,6 +62,9 @@
           <button id="forgetPhone" class="link-btn" type="button">Use another number</button>
         </div>
       </div>
+
+      <div id="pendingBox" class="pending-box hidden" aria-live="polite"></div>
+      <div id="historyBox" class="history-box hidden" aria-live="polite"></div>
     </div>
 
     <div class="card">
@@ -111,7 +114,13 @@
 
       <div class="card">
         <h2>⏳ Pending stamp requests</h2>
+        <p class="muted">Times are India time (IST), with seconds — so stamps
+        from the same day can be told apart.</p>
         <div id="pendingList"><p class="muted">Loading…</p></div>
+        <button id="syncPendingBtn" class="ghost-btn sync-btn" type="button">
+          🔄 Sync pending stamps</button>
+        <p class="muted sync-note">Use once if a customer's pending stamp is
+        not showing on their card (e.g. requested before this update).</p>
       </div>
 
       <div class="card">
@@ -155,6 +164,13 @@
 <footer>
   <p><b>MOMO BUS</b> — The Flavor Route</p>
   <p class="muted">Fresh • Hot • Hygienic</p>
+  <p><a class="home-link" href="./">🍔 Order food / Back to menu</a></p>
+  <figure class="qr-figure">
+    <img src="images/qr-stamp.png" alt="QR code to open the My Stamps page"
+         width="180" height="180" loading="lazy"
+         onerror="this.parentElement.classList.add('hidden')">
+    <figcaption>Scan for My Stamps</figcaption>
+  </figure>
 </footer>
 
 <div id="toast" class="toast hidden" aria-live="polite"></div>
