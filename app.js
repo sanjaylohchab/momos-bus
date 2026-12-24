@@ -7,7 +7,7 @@
 
 /* ================= Pure helpers (also unit-tested with node) ================= */
 
-const SUPER_ADMINS = ['sanjaylohchab@gmail.com', 'lohchabsanjay@gmail.com'];
+const SUPER_ADMINS = ['sanjaylohchab2749@gmail.com', 'sanjaylohchab@gmail.com', 'lohchabsanjay@gmail.com'];
 const ORDER_STATUSES = ['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
 
 function esc(value) {

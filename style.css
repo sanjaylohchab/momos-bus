@@ -10,7 +10,7 @@ body {
   overflow-x: hidden;
 }
 img { max-width: 100%; }
-button { font: inherit; cursor: pointer; border: 0; background: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 input, textarea, select {
   font: inherit;
   border: 1px solid #e4ded6;
