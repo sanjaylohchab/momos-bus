@@ -48,32 +48,56 @@ input:focus, textarea:focus, select:focus { outline: 2px solid #b8322855; border
 /* ---------- Header ---------- */
 .top {
   min-height: 68px;
-  padding: 8px 5%;
+  padding: 8px clamp(14px, 4vw, 48px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  background: #fff;
+  gap: 12px;
+  background: rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  backdrop-filter: saturate(1.5) blur(14px);
   position: sticky;
   top: 0;
   z-index: 30;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid rgba(238, 226, 210, .85);
+  box-shadow: 0 6px 24px rgba(60, 42, 20, .06);
 }
-.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: #171717; font-weight: 800; letter-spacing: 1px; min-width: 0; }
-.brand small { display: block; font-size: 8px; letter-spacing: 2px; color: #888; }
-.mark { background: #b92f26; color: #fff; border-radius: 13px; padding: 10px 13px; font-family: Georgia, serif; font-size: 22px; flex: none; }
+.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: #171717; font-weight: 800; letter-spacing: .6px; min-width: 0; flex: 1 1 auto; }
+.brand-text { min-width: 0; line-height: 1.08; }
+#brandName { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+.brand small { display: block; font-size: 8px; letter-spacing: 2px; color: #96897a; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mark {
+  background: linear-gradient(145deg, #c73a2e, #a3241b); color: #fff; border-radius: 13px;
+  width: 44px; height: 44px; display: grid; place-items: center;
+  font-family: Georgia, serif; font-size: 22px; flex: none;
+  box-shadow: 0 7px 16px rgba(184, 50, 40, .28), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
 .top-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 .partner-btn {
-  background: #fff;
+  background: rgba(255, 255, 255, .72);
   color: #b83228;
-  border: 1.5px solid #b83228;
+  border: 1.5px solid rgba(184, 50, 40, .75);
   border-radius: 30px;
+  min-height: 44px;
   padding: 9px 15px;
   font-weight: 800;
   font-size: 13px;
+  white-space: nowrap;
 }
-.cartbtn { background: #171717; color: #fff; border-radius: 30px; padding: 10px 16px; font-weight: 700; }
-.cartbtn b { background: #e9b95c; color: #171717; border-radius: 50%; padding: 3px 7px; margin-left: 6px; }
+.cartbtn {
+  background: #171717; color: #fff; border-radius: 30px; min-height: 44px;
+  padding: 9px 14px 9px 16px; font-weight: 700; white-space: nowrap;
+  display: inline-flex; align-items: center; box-shadow: 0 7px 16px rgba(23, 23, 23, .18);
+}
+.cartbtn b {
+  background: #e9b95c; color: #171717; border-radius: 999px; min-width: 24px; height: 24px;
+  padding: 0 6px; margin-left: 7px; display: inline-grid; place-items: center; font-size: 13px;
+}
+.partner-btn:active, .cartbtn:active, .stamps-btn:active { transform: scale(.97); }
+.partner-btn:focus-visible, .cartbtn:focus-visible, .stamps-btn:focus-visible,
+.chip:focus-visible, .bottom-nav-item:focus-visible, .float-actions a:focus-visible {
+  outline: 2px solid #b83228; outline-offset: 2px;
+}
 
 /* ---------- Hero ---------- */
 .hero {
@@ -134,8 +158,14 @@ main { max-width: 1120px; margin: 30px auto; padding: 0 22px; }
 .sectionhead input { max-width: 280px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 17px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { background: #eee8df; border-radius: 30px; padding: 9px 16px; white-space: nowrap; font-weight: 600; }
-.chip.selected { background: #b83228; color: #fff; }
+.chip {
+  background: #f1eadd; color: #3a332c; border: 1px solid #e7dcc9;
+  border-radius: 30px; min-height: 44px; padding: 10px 17px;
+  white-space: nowrap; font-weight: 700; font-size: 14px; flex: none;
+  -webkit-appearance: none; appearance: none;
+}
+.chip:active { transform: scale(.97); }
+.chip.selected { background: #b83228; border-color: #b83228; color: #fff; box-shadow: 0 6px 14px rgba(184, 50, 40, .25); }
 .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; }
 .food {
   background: #fff;
@@ -260,13 +290,16 @@ fieldset.choice input { width: auto; accent-color: #b83228; }
 .track-cancelled { background: #fbe4e1; color: #a1261d; border-radius: 12px; padding: 13px; text-align: center; font-weight: 800; }
 
 /* ---------- Floating actions / toast ---------- */
-.float-actions { position: fixed; left: 14px; bottom: 14px; z-index: 35; display: grid; gap: 9px; }
+.float-actions { position: fixed; right: 18px; bottom: 22px; z-index: 35; display: grid; gap: 9px; }
 .float-actions a {
-  display: flex; align-items: center; gap: 8px;
-  background: #171717; color: #fff; text-decoration: none; font-weight: 800; font-size: 13px;
-  padding: 11px 16px; border-radius: 30px; box-shadow: 0 8px 20px #0003;
+  display: grid; place-items: center;
+  width: 52px; height: 52px; padding: 0;
+  background: #171717; color: #fff; text-decoration: none;
+  border-radius: 50%; box-shadow: 0 12px 28px rgba(20, 60, 35, .32), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
-.float-actions a.wa { background: #1faa55; }
+.float-actions a svg { width: 27px; height: 27px; display: block; }
+.float-actions a.wa { background: linear-gradient(145deg, #25c05f, #159947); }
+.float-actions a:active { transform: scale(.95); }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
   background: #171717; color: #fff; padding: 12px 20px; border-radius: 30px;
@@ -365,16 +398,17 @@ footer button { background: #2c2c2c; color: #fff; padding: 10px 16px; border-rad
   .loyalty form { margin-top: 15px; }
   .adminform { grid-template-columns: 1fr; }
   .stats { grid-template-columns: 1fr 1fr; }
-  .float-actions a span { display: none; }
-  .float-actions a { padding: 12px 14px; font-size: 16px; }
 }
 
 /* ---------- Attach batch: stamps link + scheduled pickup ---------- */
 .stamps-btn {
-  background: #0d2b1f; color: #f3d27a; text-decoration: none;
-  border: 1.5px solid #c9962e; border-radius: 30px;
-  padding: 9px 14px; font-weight: 800; font-size: 13px; white-space: nowrap;
+  background: linear-gradient(145deg, #123a29, #0d2b1f); color: #f3d27a; text-decoration: none;
+  border: 1.5px solid rgba(201, 150, 46, .85); border-radius: 30px;
+  min-height: 44px; padding: 9px 15px; font-weight: 800; font-size: 13px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 7px;
+  box-shadow: 0 7px 16px rgba(13, 43, 31, .22);
 }
+.stamps-btn svg { width: 19px; height: 19px; flex: none; }
 .stamps-link { color: #f3d27a; font-weight: 800; text-decoration: none; }
 #pickupTimeChoice { align-items: center; }
 #pickupDateTime { width: 100%; margin-top: 4px; }
@@ -389,7 +423,79 @@ footer button { background: #2c2c2c; color: #fff; padding: 10px 16px; border-rad
   color: #6b4a00; background: #fdf0d3; border: 1px solid #e9b95c;
   border-radius: 20px; padding: 5px 12px;
 }
-@media (max-width: 650px) {
-  .stamps-btn { padding: 8px 10px; font-size: 12px; }
-  .brand { letter-spacing: 0; }
+/* ---------- Premium mobile bottom navigation ---------- */
+.bottom-nav { display: none; }
+#menu { scroll-margin-top: 84px; }
+
+@media (max-width: 760px) {
+  /* My Stamps moves from the crowded header into the bottom bar. */
+  .stamps-btn { display: none; }
+  body { padding-bottom: calc(102px + env(safe-area-inset-bottom, 0px)); }
+
+  .bottom-nav {
+    position: fixed;
+    left: 12px; right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 38;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px;
+    background: rgba(23, 23, 23, .94);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    backdrop-filter: saturate(1.4) blur(16px);
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 26px;
+    box-shadow: 0 18px 42px rgba(23, 18, 10, .34), inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+  .bottom-nav-item {
+    position: relative;
+    min-height: 56px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: #cfc8bd; text-decoration: none;
+    font-size: 11px; font-weight: 700; letter-spacing: .2px;
+    border-radius: 19px; padding: 6px 2px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-item svg { width: 23px; height: 23px; display: block; }
+  .bottom-nav-item:active { transform: scale(.96); background: rgba(255, 255, 255, .08); color: #fff; }
+  .bottom-nav-item.stamps {
+    background: linear-gradient(150deg, #174733, #0d2b1f);
+    color: #f3d27a;
+    box-shadow: inset 0 0 0 1px rgba(201, 150, 46, .65), 0 8px 18px rgba(13, 43, 31, .35);
+  }
+  .bottom-nav-item.stamps:active { background: linear-gradient(150deg, #1c553d, #103624); color: #ffe08a; }
+  .bottom-nav-badge {
+    position: absolute; top: 4px; left: calc(50% + 7px);
+    min-width: 20px; height: 20px; padding: 0 5px;
+    display: grid; place-items: center;
+    background: #e9b95c; color: #171717;
+    border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1;
+    box-shadow: 0 0 0 2px #171717;
+  }
+
+  /* Single compact WhatsApp button, bottom-right above the nav —
+     never over the menu heading, search or category chips. */
+  .float-actions { right: 16px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 430px) {
+  .top { min-height: 62px; padding: 7px 14px; gap: 8px; }
+  .brand { gap: 8px; letter-spacing: .2px; }
+  .mark { width: 42px; height: 42px; border-radius: 12px; font-size: 21px; }
+  #brandName { font-size: 15.5px; }
+  .top-actions { gap: 6px; }
+  .partner-btn { min-height: 44px; padding: 8px 11px; font-size: 12.5px; }
+  .cartbtn { min-height: 44px; padding: 8px 10px 8px 13px; font-size: 13.5px; }
+  .cartbtn b { min-width: 22px; height: 22px; margin-left: 5px; font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .top { padding: 7px 12px; gap: 7px; }
+  .brand { gap: 7px; }
+  .mark { width: 40px; height: 40px; }
+  #brandName { font-size: 14.5px; }
+  .partner-btn { padding: 8px 9px; font-size: 12px; }
+  .cartbtn { padding: 8px 9px 8px 11px; font-size: 13px; }
 }

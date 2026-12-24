@@ -405,12 +405,13 @@ function applySettings() {
   }
   $('#footInfo').textContent = place || 'Freshly prepared. Happily served.';
 
-  // Floating quick actions — only for details that are actually set.
+  // One compact floating WhatsApp button (bottom-right, above the mobile
+  // bottom nav). Call/directions already live in the shop strip above.
   const actions = [];
   const wa = normalizeMobile(s.whatsapp);
-  if (wa) actions.push('<a class="wa" href="https://wa.me/91' + wa + '" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬<span>WhatsApp</span></a>');
-  if (phone) actions.push('<a href="tel:+91' + phone + '" aria-label="Call the cart">📞<span>Call</span></a>');
-  if (maps) actions.push('<a href="' + esc(maps) + '" target="_blank" rel="noopener" aria-label="Get directions">📍<span>Directions</span></a>');
+  if (wa) actions.push('<a class="wa" href="https://wa.me/91' + wa + '" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>' +
+    '<path d="M9.2 8.6c.2-.5.5-.5.8-.5h.6c.3 0 .5.2.6.5l.3 1.4c0 .3 0 .5-.2.8l-.5.6a6.4 6.4 0 0 0 2.8 2.8l.6-.5c.3-.2.5-.2.8-.2l1.4.4c.3.1.5.3.5.6v.6c0 .9-.7 1.5-1.6 1.4-4.4-.4-7.9-3.9-8.3-8.3-.1-.9.5-1.6 1.4-1.6h.8Z" fill="currentColor"/></svg></a>');
   $('#floatActions').innerHTML = actions.join('');
 
   // Delivery option follows the shop setting.
@@ -589,7 +590,13 @@ function addToCart(productId) {
 function cartCount() { return cart.reduce((sum, x) => sum + x.qty, 0); }
 
 function renderCart() {
-  $('#cartCount').textContent = cartCount();
+  const count = cartCount();
+  $('#cartCount').textContent = count;
+  const navBadge = $('#cartCountNav');
+  if (navBadge) {
+    navBadge.textContent = count;
+    navBadge.classList.toggle('hidden', count === 0);
+  }
   $('#cartItems').innerHTML = cart.length ? cart.map(x =>
     '<div class="cartrow"><span>' + esc(x.name) +
     (x.variantLabel ? ' <small>(' + esc(x.variantLabel) + ')</small>' : '') +
@@ -1898,6 +1905,7 @@ async function renderPartnersAdmin(panel) {
 
 function init() {
   $('#cartOpen').onclick = () => openCart(true);
+  if ($('#cartOpenNav')) $('#cartOpenNav').onclick = () => openCart(true);
   $('#cartClose').onclick = () => openCart(false);
   $('#shade').onclick = () => openCart(false);
   $('#search').addEventListener('input', renderMenu);
@@ -1910,6 +1918,7 @@ function init() {
 
   $('#trackOpen').onclick = () => openTrack();
   $('#trackOpenFoot').onclick = () => openTrack();
+  if ($('#trackOpenNav')) $('#trackOpenNav').onclick = () => openTrack();
   $('#trackClose').onclick = closeTrack;
   $('#trackModal').addEventListener('click', event => {
     if (event.target === $('#trackModal')) closeTrack();
