@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e1a0d">
+<title>MOMO BUS — Hisab Kitab</title>
+<meta name="description" content="MOMO BUS partner hisab kitab — sale, kharcha aur galle ka hisaab.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hisab.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="MOMO BUS home">
+    <span class="mark">M</span>
+    <span class="brand-text">MOMO <b>BUS</b><small>THE FLAVOR ROUTE</small></span>
+  </a>
+  <a class="home-link" href="./">Site par wapas</a>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">★ PARTNER HISAB ★</p>
+  <h1>Hisab <em>Kitab</em></h1>
+  <p>Sale, kharcha aur galle ka pura hisaab — ek jagah, aasani se.</p>
+</section>
+
+<main>
+  <!-- Login -->
+  <section id="loginSection" class="card">
+    <h2>Partner login</h2>
+    <p class="muted">Ek baar login karo, is phone me login yaad rahega. Baar-baar login nahi karna padega.</p>
+    <form id="loginForm" novalidate>
+      <label for="loginId">Email ya 10-digit mobile number</label>
+      <input id="loginId" name="loginId" type="text" autocomplete="username"
+             placeholder="Email ya mobile number">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" name="password" type="password" autocomplete="current-password"
+             placeholder="Password">
+      <button class="cta full" type="submit" id="loginBtn">Login karo</button>
+      <p id="loginMessage" class="form-msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- Hisab app -->
+  <section id="hisabSection" class="hidden">
+    <div class="user-bar card">
+      <span id="userLabel"></span>
+      <button id="logoutBtn" class="ghost-btn" type="button">Logout</button>
+    </div>
+
+    <div id="seedBox" class="card seed-box hidden">
+      <h2>Purana hisaab</h2>
+      <p class="muted">Google Sheet wala purana hisaab (setup kharcha + Day 1 sale/kharcha) ek baar yahan add kar do. Ye sirf ek hi baar chalega, dobara nahi judega.</p>
+      <button id="seedBtn" class="cta full" type="button">Purana hisaab add karo</button>
+      <p id="seedMessage" class="form-msg" aria-live="polite"></p>
+    </div>
+
+    <div class="galla-card">
+      <span class="galla-label">Galle me bacha</span>
+      <span class="galla-amount" id="gallaAmount">₹0</span>
+      <span class="galla-sub">Sale galle me judti hai, galle se kharcha ghatta hai</span>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="card">
+      <h2 id="formTitle">Nayi entry</h2>
+      <form id="entryForm" novalidate>
+        <div class="toggle" role="group" aria-label="Entry type">
+          <button type="button" id="typeSale" class="toggle-btn selected-sale">Sale aayi</button>
+          <button type="button" id="typeExpense" class="toggle-btn">Kharcha hua</button>
+        </div>
+
+        <label for="amountInput">Kitne rupye? ₹</label>
+        <input id="amountInput" name="amount" type="number" inputmode="numeric" min="1" step="1"
+               placeholder="Jaise 860" required>
+
+        <label for="titleInput">Kis cheez ka?</label>
+        <input id="titleInput" name="title" type="text" maxlength="80"
+               placeholder="Jaise Saman, Sabzi, Day sale" required>
+        <div class="chips" id="titleChips"></div>
+
+        <div id="paidByBox" class="hidden">
+          <label>Paisa kisne diya?</label>
+          <div class="chips" id="paidByChips"></div>
+        </div>
+
+        <label>Kharcha kis type ka?</label>
+        <div class="chips" id="categoryChips">
+          <button type="button" class="chip selected" data-category="daily">Roz ka kharcha</button>
+          <button type="button" class="chip" data-category="setup">Setup kharcha</button>
+        </div>
+
+        <label for="dateInput">Date</label>
+        <input id="dateInput" name="date" type="date" required>
+
+        <label for="noteInput">Note (chaaho to)</label>
+        <input id="noteInput" name="note" type="text" maxlength="200" placeholder="Koi khaas baat">
+
+        <button class="cta full" type="submit" id="saveBtn">Entry save karo</button>
+        <button class="ghost-btn full hidden" type="button" id="cancelEditBtn">Edit cancel karo</button>
+        <p id="entryMessage" class="form-msg" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Saari entries</h2>
+      <div class="filter-row">
+        <select id="monthFilter" aria-label="Mahina chuno">
+          <option value="">Saare mahine</option>
+        </select>
+        <input id="searchInput" type="search" placeholder="Naam se dhundho">
+      </div>
+      <div id="entriesBox"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Fresh • Hot • Hygienic — MOMO BUS</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="hisab.js"></script>
+</body>
+</html>

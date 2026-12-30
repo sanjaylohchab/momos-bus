@@ -1024,6 +1024,8 @@ async function handleLogin(event) {
   button.disabled = true;
   button.textContent = 'Signing in…';
   try {
+    // Login once, stay logged in on this phone (Hisab Kitab ask).
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     await auth.signInWithEmailAndPassword(email, password);
     // onAuthStateChanged checks partner access and opens the dashboard.
   } catch (err) {
@@ -1098,6 +1100,7 @@ function renderOverview(panel) {
   panel.innerHTML =
     '<div class="panel-card"><h3>Welcome to MOMO BUS 👋</h3>' +
     '<p class="muted">Manage customer orders, menu, coupons, loyalty stamps, accounting and shop settings from the tabs above.</p>' +
+    '<p><a class="cta" style="display:inline-block;text-decoration:none" href="hisab.html">Hisab Kitab kholo</a></p>' +
     '<div class="stats">' +
       '<div>Shop status<b>' + (state.known ? esc(state.label) : 'Timing not set') + '</b></div>' +
       '<div>Menu items<b>' + visibleProducts().length + ' visible</b></div>' +
@@ -1658,6 +1661,9 @@ async function renderLoyaltyAdmin(panel) {
 
 async function renderAccounting(panel) {
   panel.innerHTML =
+    '<div class="panel-card"><h3>Hisab Kitab</h3>' +
+      '<p class="muted">Sale, kharcha aur galle ka naya hisaab yahan hai. Ek baar login ke baad is phone me login yaad rahega.</p>' +
+      '<p><a class="cta" style="display:inline-block;text-decoration:none" href="hisab.html">Hisab Kitab kholo</a></p></div>' +
     '<div class="panel-card"><h3>Daily accounting</h3>' +
       '<form id="ledgerForm" class="adminform">' +
         '<label>Entry type<select name="type">' +
