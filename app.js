@@ -999,6 +999,9 @@ async function checkPartnerAccess(user) {
 function showDashboard(show) {
   $('#loginBox').classList.toggle('hidden', show);
   $('#dashboard').classList.toggle('hidden', !show);
+  // Hisab bottom-nav item: partner-only, customers never see it.
+  const hisabNav = $('#hisabNav');
+  if (hisabNav) hisabNav.classList.toggle('hidden', !show);
   if (show) {
     $('#partnersTabBtn').classList.toggle('hidden', !isSuperAdminUser);
     $('#dashUser').textContent = 'Signed in as ' + (currentUser ? currentUser.email : '') +

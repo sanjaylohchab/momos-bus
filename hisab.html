@@ -3,34 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2e1a0d">
+<meta name="theme-color" content="#1c1108">
 <title>MOMO BUS — Hisab Kitab</title>
 <meta name="description" content="MOMO BUS partner hisab kitab — sale, kharcha aur galle ka hisaab.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="hisab.css">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./" aria-label="MOMO BUS home">
     <span class="mark">M</span>
-    <span class="brand-text">MOMO <b>BUS</b><small>THE FLAVOR ROUTE</small></span>
+    <span class="brand-text">MOMO <b>BUS</b><small>HISAB KITAB</small></span>
   </a>
   <a class="home-link" href="./">Site par wapas</a>
 </header>
 
-<section class="hero">
-  <p class="eyebrow">★ PARTNER HISAB ★</p>
-  <h1>Hisab <em>Kitab</em></h1>
-  <p>Sale, kharcha aur galle ka pura hisaab — ek jagah, aasani se.</p>
-</section>
-
 <main>
   <!-- Login -->
-  <section id="loginSection" class="card">
-    <h2>Partner login</h2>
+  <section id="loginSection" class="card login-card">
+    <h1>Partner login</h1>
     <p class="muted">Ek baar login karo, is phone me login yaad rahega. Baar-baar login nahi karna padega.</p>
     <form id="loginForm" novalidate>
       <label for="loginId">Email ya 10-digit mobile number</label>
@@ -46,9 +40,18 @@
 
   <!-- Hisab app -->
   <section id="hisabSection" class="hidden">
-    <div class="user-bar card">
-      <span id="userLabel"></span>
-      <button id="logoutBtn" class="ghost-btn" type="button">Logout</button>
+    <!-- Balance-first dashboard -->
+    <div class="balance-card">
+      <div class="balance-top">
+        <span class="balance-label">Galle me bacha</span>
+        <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+      </div>
+      <div class="balance-amount" id="gallaAmount">₹0</div>
+      <div class="balance-pills">
+        <span class="pill up"><small>Aaj ki sale</small><b id="todaySale">₹0</b></span>
+        <span class="pill down"><small>Aaj ka kharcha</small><b id="todayExpense">₹0</b></span>
+      </div>
+      <p class="balance-user" id="userLabel"></p>
     </div>
 
     <div id="seedBox" class="card seed-box hidden">
@@ -58,56 +61,35 @@
       <p id="seedMessage" class="form-msg" aria-live="polite"></p>
     </div>
 
-    <div class="galla-card">
-      <span class="galla-label">Galle me bacha</span>
-      <span class="galla-amount" id="gallaAmount">₹0</span>
-      <span class="galla-sub">Sale galle me judti hai, galle se kharcha ghatta hai</span>
+    <!-- Month summary + chart -->
+    <div class="card">
+      <div class="card-head">
+        <h2 id="monthTitle">Is mahine ka hisaab</h2>
+      </div>
+      <div class="stat-grid" id="monthStats"></div>
+      <h3 class="chart-title">Pichhle 7 din ki sale</h3>
+      <div class="chart" id="weekChart"></div>
     </div>
 
-    <div class="summary-grid" id="summaryGrid"></div>
-
-    <div class="card">
-      <h2 id="formTitle">Nayi entry</h2>
-      <form id="entryForm" novalidate>
-        <div class="toggle" role="group" aria-label="Entry type">
-          <button type="button" id="typeSale" class="toggle-btn selected-sale">Sale aayi</button>
-          <button type="button" id="typeExpense" class="toggle-btn">Kharcha hua</button>
-        </div>
-
-        <label for="amountInput">Kitne rupye? ₹</label>
-        <input id="amountInput" name="amount" type="number" inputmode="numeric" min="1" step="1"
-               placeholder="Jaise 860" required>
-
-        <label for="titleInput">Kis cheez ka?</label>
-        <input id="titleInput" name="title" type="text" maxlength="80"
-               placeholder="Jaise Saman, Sabzi, Day sale" required>
-        <div class="chips" id="titleChips"></div>
-
-        <div id="paidByBox" class="hidden">
-          <label>Paisa kisne diya?</label>
-          <div class="chips" id="paidByChips"></div>
-        </div>
-
-        <label>Kharcha kis type ka?</label>
-        <div class="chips" id="categoryChips">
-          <button type="button" class="chip selected" data-category="daily">Roz ka kharcha</button>
-          <button type="button" class="chip" data-category="setup">Setup kharcha</button>
-        </div>
-
-        <label for="dateInput">Date</label>
-        <input id="dateInput" name="date" type="date" required>
-
-        <label for="noteInput">Note (chaaho to)</label>
-        <input id="noteInput" name="note" type="text" maxlength="200" placeholder="Koi khaas baat">
-
-        <button class="cta full" type="submit" id="saveBtn">Entry save karo</button>
-        <button class="ghost-btn full hidden" type="button" id="cancelEditBtn">Edit cancel karo</button>
-        <p id="entryMessage" class="form-msg" aria-live="polite"></p>
-      </form>
+    <!-- Setup recovery -->
+    <div class="card" id="recoveryCard">
+      <div class="card-head"><h2>Setup paisa wasooli</h2><b id="recoveryPct">0%</b></div>
+      <div class="progress"><div class="progress-fill" id="recoveryFill"></div></div>
+      <p class="muted" id="recoveryText"></p>
     </div>
 
+    <!-- Partner totals -->
+    <div class="partner-grid" id="partnerGrid"></div>
+
+    <!-- Report actions -->
+    <div class="action-row">
+      <button id="csvBtn" class="action-btn" type="button">CSV download</button>
+      <button id="waBtn" class="action-btn wa" type="button">WhatsApp report</button>
+    </div>
+
+    <!-- Transactions -->
     <div class="card">
-      <h2>Saari entries</h2>
+      <div class="card-head"><h2>Entries</h2></div>
       <div class="filter-row">
         <select id="monthFilter" aria-label="Mahina chuno">
           <option value="">Saare mahine</option>
@@ -118,6 +100,60 @@
     </div>
   </section>
 </main>
+
+<!-- Big + button -->
+<button id="fabBtn" class="fab hidden" type="button" aria-label="Nayi entry add karo">+</button>
+
+<!-- Entry bottom sheet -->
+<div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+<section id="entrySheet" class="sheet hidden" aria-label="Entry form">
+  <div class="sheet-handle"></div>
+  <div class="card-head">
+    <h2 id="formTitle">Nayi entry</h2>
+    <button id="sheetCloseBtn" class="ghost-btn" type="button">Band karo</button>
+  </div>
+  <form id="entryForm" novalidate>
+    <div class="segmented" role="group" aria-label="Entry type">
+      <button type="button" id="typeSale" class="seg-btn selected-sale">Sale aayi</button>
+      <button type="button" id="typeExpense" class="seg-btn">Kharcha hua</button>
+    </div>
+
+    <label for="amountInput">Kitne rupye? ₹</label>
+    <input id="amountInput" name="amount" class="amount-input" type="number" inputmode="numeric"
+           min="1" step="1" placeholder="0" required>
+
+    <label for="titleInput">Kis cheez ka?</label>
+    <input id="titleInput" name="title" type="text" maxlength="80"
+           placeholder="Apne shabdon me likho" required>
+
+    <div id="paidByBox" class="hidden">
+      <label for="paidBySelect">Paisa kisne diya?</label>
+      <select id="paidBySelect" name="paidBy">
+        <option value="Galla" selected>Galle se</option>
+        <option value="Sanjay">Sanjay ne diya</option>
+        <option value="Ismail">Ismail ne diya</option>
+        <option value="Purana" id="paidByPuranaOption" class="hidden">Purana hisaab</option>
+      </select>
+    </div>
+
+    <div id="categoryBox" class="hidden">
+      <label for="categorySelect">Kharcha kis type ka?</label>
+      <select id="categorySelect" name="category">
+        <option value="daily" selected>Roz ka kharcha</option>
+        <option value="setup">Setup kharcha</option>
+      </select>
+    </div>
+
+    <label for="dateInput">Date</label>
+    <input id="dateInput" name="date" type="date" required>
+
+    <label for="noteInput">Note (chaaho to)</label>
+    <input id="noteInput" name="note" type="text" maxlength="200" placeholder="Koi khaas baat">
+
+    <button class="cta full" type="submit" id="saveBtn">Entry save karo</button>
+    <p id="entryMessage" class="form-msg" aria-live="polite"></p>
+  </form>
+</section>
 
 <footer class="foot">Fresh • Hot • Hygienic — MOMO BUS</footer>
 

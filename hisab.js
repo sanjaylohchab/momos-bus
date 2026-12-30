@@ -74,6 +74,59 @@ function computeSummary(entries, today) {
   return s;
 }
 
+
+/* Month stats: sale, roz ka kharcha, munafa, daily average, best day. */
+function monthStats(entries, month) {
+  const inMonth = (entries || []).filter(e => String(e.date || '').startsWith(month));
+  let sale = 0, dailyExpense = 0, setupExpense = 0;
+  const saleByDay = {};
+  inMonth.forEach(e => {
+    const amount = Number(e.amount) || 0;
+    if (e.type === 'sale') { sale += amount; saleByDay[e.date] = (saleByDay[e.date] || 0) + amount; }
+    else if (e.type === 'expense') {
+      if (e.category === 'setup') setupExpense += amount; else dailyExpense += amount;
+    }
+  });
+  const saleDays = Object.keys(saleByDay).length;
+  let bestDay = '', bestSale = 0;
+  Object.keys(saleByDay).forEach(d => { if (saleByDay[d] > bestSale) { bestSale = saleByDay[d]; bestDay = d; } });
+  return {
+    sale, dailyExpense, setupExpense,
+    munafa: sale - dailyExpense,
+    saleDays,
+    dailyAverage: saleDays ? Math.round(sale / saleDays) : 0,
+    bestDay, bestSale
+  };
+}
+/* Last 7 days sale (oldest -> today) for the bar chart. */
+function last7DaysSale(entries, today) {
+  const out = [];
+  const base = new Date(today + 'T00:00:00Z');
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(base.getTime() - i * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    const sale = (entries || []).filter(e => e.type === 'sale' && e.date === key)
+      .reduce((t, e) => t + (Number(e.amount) || 0), 0);
+    out.push({ date: key, sale, isToday: i === 0 });
+  }
+  return out;
+}
+/* Setup recovery: kul munafa (sale - roz kharcha) vs setup kharcha. */
+function setupRecovery(entries) {
+  let sale = 0, dailyExpense = 0, setupExpense = 0;
+  (entries || []).forEach(e => {
+    const amount = Number(e.amount) || 0;
+    if (e.type === 'sale') sale += amount;
+    else if (e.type === 'expense') {
+      if (e.category === 'setup') setupExpense += amount; else dailyExpense += amount;
+    }
+  });
+  const munafa = sale - dailyExpense;
+  const pct = setupExpense > 0 ? Math.max(0, Math.min(100, Math.round(munafa / setupExpense * 100))) : 0;
+  return { sale, dailyExpense, setupExpense, munafa, pct,
+    remaining: Math.max(0, setupExpense - munafa) };
+}
+
 /* Purana hisaab from Sanjay's Google Sheet (imported exactly once).
    Setup items are paidBy Purana until he edits them to Sanjay/Ismail.
    Day 1 (cart opened 2026-12-29): sale 860, saman 650 from galla,
@@ -100,7 +153,7 @@ const SEED_ENTRIES = [
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SUPER_ADMINS, esc, money, normalizeMobile, loginIdToEmail,
-    todayIST, isValidDate, computeSummary, SEED_ENTRIES };
+    todayIST, isValidDate, computeSummary, monthStats, last7DaysSale, setupRecovery, SEED_ENTRIES };
 }
 if (typeof document === 'undefined') return;
 
@@ -108,14 +161,10 @@ if (typeof document === 'undefined') return;
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
-const TITLE_CHIPS = ['Saman', 'Sabzi', 'Egg', 'Gas/Cylinder', 'Disposable',
-  'Transport', 'Paneer', 'Maida', 'Tel', 'Day sale', 'Other'];
 
 let db = null, auth = null, currentUser = null;
 let entries = [];
 let formType = 'sale';        // 'sale' | 'expense'
-let formPaidBy = 'Galla';     // expense only
-let formCategory = 'daily';   // 'daily' | 'setup'
 let editingId = null;
 
 function initFirebase() {
@@ -179,6 +228,8 @@ async function handleLogin(event) {
 function showHisab(show) {
   $('#loginSection').classList.toggle('hidden', show);
   $('#hisabSection').classList.toggle('hidden', !show);
+  $('#fabBtn').classList.toggle('hidden', !show);
+  if (!show) closeSheet();
   if (show && currentUser) {
     $('#userLabel').textContent = 'Login: ' + currentUser.email;
   }
@@ -232,22 +283,61 @@ function renderAll() {
   $('#seedBox').classList.toggle('hidden', hasSeed);
 }
 
+function monthLabel(month) {
+  return new Date(month + '-15T00:00:00Z')
+    .toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
 function renderSummary() {
-  const s = computeSummary(entries, todayIST());
+  const today = todayIST();
+  const s = computeSummary(entries, today);
   $('#gallaAmount').textContent = money(s.galla);
-  const cards = [
-    ['sale', 'Aaj ki sale', s.todaySale],
-    ['expense', 'Aaj ka kharcha', s.todayExpense],
-    ['sale', 'Kul sale', s.totalSale],
-    ['expense', 'Kul kharcha', s.totalExpense],
-    ['', 'Sanjay ne lagaya', s.sanjay],
-    ['', 'Ismail ne lagaya', s.ismail],
-    ['expense', 'Setup kharcha', s.setupExpense],
-    ['', 'Purana (assign karna baki)', s.purana]
+  $('#todaySale').textContent = money(s.todaySale);
+  $('#todayExpense').textContent = money(s.todayExpense);
+
+  const month = $('#monthFilter').value || today.slice(0, 7);
+  const ms = monthStats(entries, month);
+  $('#monthTitle').textContent = monthLabel(month) + ' ka hisaab';
+  const stats = [
+    ['sale', 'Mahine ki sale', ms.sale],
+    ['expense', 'Roz ka kharcha', ms.dailyExpense],
+    [ms.munafa >= 0 ? 'sale' : 'expense', 'Mahine ka munafa', ms.munafa],
+    ['', 'Roz ki average sale', ms.dailyAverage],
+    ['sale', 'Sabse achha din' + (ms.bestDay ? ' (' + prettyDate(ms.bestDay) + ')' : ''), ms.bestSale],
+    ['', 'Kul sale (ab tak)', s.totalSale]
   ];
-  $('#summaryGrid').innerHTML = cards.map(c =>
-    '<div class="summary-card ' + c[0] + '"><span>' + esc(c[1]) + '</span>' +
+  $('#monthStats').innerHTML = stats.map(c =>
+    '<div class="stat ' + c[0] + '"><small>' + esc(c[1]) + '</small>' +
     '<b>' + esc(money(c[2])) + '</b></div>').join('');
+
+  const week = last7DaysSale(entries, today);
+  const maxSale = Math.max.apply(null, week.map(d => d.sale).concat([1]));
+  $('#weekChart').innerHTML = week.map(d => {
+    const dayName = new Date(d.date + 'T00:00:00Z')
+      .toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' });
+    const pct = Math.round(d.sale / maxSale * 100);
+    return '<div class="bar-col' + (d.isToday ? ' today' : '') + '">' +
+      '<span class="bar-amt">' + (d.sale ? esc(money(d.sale)) : '') + '</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="height:' + pct + '%"></div></div>' +
+      '<span class="bar-day">' + esc(d.isToday ? 'Aaj' : dayName) + '</span></div>';
+  }).join('');
+
+  const rec = setupRecovery(entries);
+  $('#recoveryPct').textContent = rec.pct + '%';
+  $('#recoveryFill').style.width = rec.pct + '%';
+  $('#recoveryText').textContent = rec.setupExpense
+    ? 'Setup kharcha ' + money(rec.setupExpense) + ' • Kul munafa ' + money(rec.munafa) +
+      (rec.remaining > 0 ? ' • Wasooli baki ' + money(rec.remaining) : ' • Setup paisa pura wasool!')
+    : 'Setup kharcha abhi add nahi hua.';
+
+  const partners = [
+    ['sanjay', 'S', 'Sanjay ne lagaya', s.sanjay],
+    ['ismail', 'I', 'Ismail ne lagaya', s.ismail]
+  ];
+  if (s.purana > 0) partners.push(['purana', 'P', 'Purana (assign karna baki)', s.purana]);
+  $('#partnerGrid').innerHTML = partners.map(p =>
+    '<div class="partner-card ' + p[0] + '"><span class="avatar">' + p[1] + '</span>' +
+    '<small>' + esc(p[2]) + '</small><b>' + esc(money(p[3])) + '</b></div>').join('');
 }
 
 function renderMonthFilter() {
@@ -255,11 +345,8 @@ function renderMonthFilter() {
   const current = select.value;
   const months = Array.from(new Set(entries.map(e => String(e.date || '').slice(0, 7))))
     .filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
-  select.innerHTML = '<option value="">Saare mahine</option>' + months.map(m => {
-    const label = new Date(m + '-15T00:00:00Z')
-      .toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    return '<option value="' + esc(m) + '">' + esc(label) + '</option>';
-  }).join('');
+  select.innerHTML = '<option value="">Saare mahine</option>' + months.map(m =>
+    '<option value="' + esc(m) + '">' + esc(monthLabel(m)) + '</option>').join('');
   select.value = months.includes(current) ? current : '';
 }
 
@@ -278,7 +365,7 @@ function renderEntries() {
     (!month || String(e.date || '').startsWith(month)) &&
     (!query || String(e.title || '').toLowerCase().includes(query)));
   if (!shown.length) {
-    box.innerHTML = '<p class="muted">Koi entry nahi mili. Upar se pehli entry add karo.</p>';
+    box.innerHTML = '<p class="muted">Koi entry nahi mili. Neeche + button se pehli entry add karo.</p>';
     return;
   }
   const byDay = new Map();
@@ -297,7 +384,7 @@ function renderEntries() {
           : e.paidBy === 'Purana' ? 'Purana hisaab' : e.paidBy + ' ne diya') +
           (e.category === 'setup' ? ' • Setup' : '');
       return '<div class="entry ' + esc(e.type) + '">' +
-        '<span class="dot">' + (e.type === 'sale' ? '+' : '−') + '</span>' +
+        '<span class="icon">' + (e.type === 'sale' ? '↑' : '↓') + '</span>' +
         '<span class="entry-main"><b>' + esc(e.title) + '</b>' +
         '<small>' + esc(meta) + (e.note ? ' • ' + esc(e.note) : '') + '</small></span>' +
         '<span class="entry-amount">' + (e.type === 'sale' ? '+' : '−') +
@@ -318,33 +405,22 @@ function renderEntries() {
 
 /* ================= Entry form ================= */
 
-function renderPaidByChips(includePurana) {
-  const people = includePurana
-    ? ['Sanjay', 'Ismail', 'Galla', 'Purana']
-    : ['Sanjay', 'Ismail', 'Galla'];
-  $('#paidByChips').innerHTML = people.map(p =>
-    '<button type="button" class="chip' + (formPaidBy === p ? ' selected' : '') +
-    '" data-paidby="' + esc(p) + '">' +
-    esc(p === 'Galla' ? 'Galle se' : p === 'Purana' ? 'Purana hisaab' : p + ' ne diya') +
-    '</button>').join('');
-  $$('#paidByChips .chip').forEach(chip => chip.onclick = () => {
-    formPaidBy = chip.dataset.paidby;
-    renderPaidByChips(includePurana);
-  });
+function openSheet() {
+  $('#sheetBackdrop').classList.remove('hidden');
+  $('#entrySheet').classList.remove('hidden');
+}
+function closeSheet() {
+  const backdrop = $('#sheetBackdrop'), sheet = $('#entrySheet');
+  if (backdrop) backdrop.classList.add('hidden');
+  if (sheet) sheet.classList.add('hidden');
 }
 
 function setFormType(type) {
   formType = type;
-  $('#typeSale').className = 'toggle-btn' + (type === 'sale' ? ' selected-sale' : '');
-  $('#typeExpense').className = 'toggle-btn' + (type === 'expense' ? ' selected-expense' : '');
+  $('#typeSale').className = 'seg-btn' + (type === 'sale' ? ' selected-sale' : '');
+  $('#typeExpense').className = 'seg-btn' + (type === 'expense' ? ' selected-expense' : '');
   $('#paidByBox').classList.toggle('hidden', type !== 'expense');
-  if (type === 'sale') $('#titleInput').placeholder = 'Jaise Day sale';
-  else $('#titleInput').placeholder = 'Jaise Saman, Sabzi, Egg';
-}
-function setFormCategory(category) {
-  formCategory = category;
-  $$('#categoryChips .chip').forEach(chip =>
-    chip.classList.toggle('selected', chip.dataset.category === category));
+  $('#categoryBox').classList.toggle('hidden', type !== 'expense');
 }
 
 function resetForm() {
@@ -353,11 +429,12 @@ function resetForm() {
   $('#dateInput').value = todayIST();
   $('#formTitle').textContent = 'Nayi entry';
   $('#saveBtn').textContent = 'Entry save karo';
-  $('#cancelEditBtn').classList.add('hidden');
+  $('#entryMessage').textContent = '';
+  // Dropdown defaults: Galle se + Roz ka kharcha pehle se selected.
+  $('#paidByPuranaOption').classList.add('hidden');
+  $('#paidBySelect').value = 'Galla';
+  $('#categorySelect').value = 'daily';
   setFormType('sale');
-  setFormCategory('daily');
-  formPaidBy = 'Galla';
-  renderPaidByChips(false);
 }
 
 function startEdit(id) {
@@ -365,17 +442,18 @@ function startEdit(id) {
   if (!entry) return;
   editingId = id;
   setFormType(entry.type === 'expense' ? 'expense' : 'sale');
-  setFormCategory(entry.category === 'setup' ? 'setup' : 'daily');
-  formPaidBy = entry.paidBy || 'Galla';
-  renderPaidByChips(formPaidBy === 'Purana');
+  const paidBy = entry.paidBy || 'Galla';
+  $('#paidByPuranaOption').classList.toggle('hidden', paidBy !== 'Purana');
+  $('#paidBySelect').value = paidBy;
+  $('#categorySelect').value = entry.category === 'setup' ? 'setup' : 'daily';
   $('#amountInput').value = entry.amount;
   $('#titleInput').value = entry.title || '';
   $('#dateInput').value = entry.date || todayIST();
   $('#noteInput').value = entry.note || '';
   $('#formTitle').textContent = 'Entry badlo';
   $('#saveBtn').textContent = 'Badlav save karo';
-  $('#cancelEditBtn').classList.remove('hidden');
-  $('#entryForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#entryMessage').textContent = '';
+  openSheet();
 }
 
 async function handleSave(event) {
@@ -392,10 +470,10 @@ async function handleSave(event) {
   if (!isValidDate(date)) { message.textContent = 'Sahi date chuno.'; return; }
   const data = {
     type: formType,
-    category: formType === 'sale' ? 'daily' : formCategory,
+    category: formType === 'sale' ? 'daily' : $('#categorySelect').value,
     amount,
     title: title.slice(0, 80),
-    paidBy: formType === 'sale' ? 'Galla' : formPaidBy,
+    paidBy: formType === 'sale' ? 'Galla' : $('#paidBySelect').value,
     date,
     note: note.slice(0, 200),
     updatedBy: String(currentUser.email || '').toLowerCase(),
@@ -419,6 +497,7 @@ async function handleSave(event) {
       message.textContent = 'Entry save ho gayi.';
     }
     resetForm();
+    closeSheet();
     loadEntries();
   } catch (err) {
     console.warn('Hisab save failed', err);
@@ -435,12 +514,55 @@ async function deleteEntry(id) {
   if (!ok) return;
   try {
     await db.collection('hisabEntries').doc(id).delete();
-    if (editingId === id) resetForm();
+    if (editingId === id) { resetForm(); closeSheet(); }
     loadEntries();
   } catch (err) {
     console.warn('Hisab delete failed', err);
     window.alert('Entry hati nahi. Phir se try karo.');
   }
+}
+
+
+/* ================= Report: CSV + WhatsApp ================= */
+
+function reportMonth() {
+  return $('#monthFilter').value || todayIST().slice(0, 7);
+}
+function downloadCsv() {
+  const month = reportMonth();
+  const rows = entries.filter(e => String(e.date || '').startsWith(month))
+    .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [['Date', 'Type', 'Naam', 'Amount', 'Paisa kisne diya', 'Kharcha type', 'Note'].join(',')];
+  rows.forEach(e => lines.push([
+    e.date, e.type === 'sale' ? 'Sale' : 'Kharcha', e.title, e.amount,
+    e.paidBy || '', e.category === 'setup' ? 'Setup' : 'Roz ka', e.note || ''
+  ].map(cell).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'momo-bus-hisab-' + month + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function shareWhatsAppReport() {
+  const month = reportMonth();
+  const ms = monthStats(entries, month);
+  const s = computeSummary(entries, todayIST());
+  const text = [
+    '*MOMO BUS — Hisab Report*',
+    monthLabel(month),
+    'Sale: ' + money(ms.sale),
+    'Roz ka kharcha: ' + money(ms.dailyExpense),
+    'Munafa: ' + money(ms.munafa),
+    'Roz ki average sale: ' + money(ms.dailyAverage),
+    'Galle me bacha: ' + money(s.galla),
+    'Sanjay ne lagaya: ' + money(s.sanjay),
+    'Ismail ne lagaya: ' + money(s.ismail)
+  ].join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
 
 /* ================= Purana hisaab seed (exactly once) ================= */
@@ -489,19 +611,15 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#loginForm').onsubmit = handleLogin;
   $('#logoutBtn').onclick = () => { if (auth) auth.signOut().catch(() => {}); };
   $('#entryForm').onsubmit = handleSave;
-  $('#cancelEditBtn').onclick = resetForm;
   $('#seedBtn').onclick = importSeed;
   $('#typeSale').onclick = () => setFormType('sale');
   $('#typeExpense').onclick = () => setFormType('expense');
-  $$('#categoryChips .chip').forEach(chip =>
-    chip.onclick = () => setFormCategory(chip.dataset.category));
-  $('#titleChips').innerHTML = TITLE_CHIPS.map(t =>
-    '<button type="button" class="chip" data-title="' + esc(t) + '">' + esc(t) + '</button>').join('');
-  $$('#titleChips .chip').forEach(chip => chip.onclick = () => {
-    $('#titleInput').value = chip.dataset.title === 'Other' ? '' : chip.dataset.title;
-    $('#titleInput').focus();
-  });
-  $('#monthFilter').onchange = renderEntries;
+  $('#fabBtn').onclick = () => { resetForm(); openSheet(); };
+  $('#sheetCloseBtn').onclick = () => { resetForm(); closeSheet(); };
+  $('#sheetBackdrop').onclick = () => { resetForm(); closeSheet(); };
+  $('#csvBtn').onclick = downloadCsv;
+  $('#waBtn').onclick = shareWhatsAppReport;
+  $('#monthFilter').onchange = () => { renderSummary(); renderEntries(); };
   $('#searchInput').oninput = renderEntries;
   resetForm();
   initAuth();
