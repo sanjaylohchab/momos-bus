@@ -1,4 +1,4 @@
-/* MOMO BUS Hisab Kitab v2 — premium expense-tracker feel */
+/* MOMO BUS Hisab Kitab v3 — premium expense-tracker feel */
 * { box-sizing: border-box; max-width: 100%; }
 html, body { margin: 0; padding: 0; overflow-x: hidden; }
 body {
@@ -199,3 +199,73 @@ select {
 .form-msg.error { color: #b83228; }
 .seed-box { border: 1.5px dashed #c9962e; }
 .foot { text-align: center; color: #a08a68; font-size: 12.5px; font-weight: 700; padding: 10px 16px 0; }
+
+/* Calendar v3 */
+.calendar-card { padding: 18px 14px; }
+.calendar-head { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 8px; margin-bottom: 14px; }
+.calendar-title { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
+.calendar-title h2 { font-size: 19px; font-weight: 900; white-space: nowrap; }
+.cal-nav {
+  width: 44px; height: 44px; border: 1.5px solid #e3d5ba; border-radius: 50%;
+  background: #fffaf0; color: #8c211a; font-size: 30px; line-height: 1; cursor: pointer;
+}
+.cal-nav:active { transform: scale(.94); }
+.today-btn {
+  border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer;
+  background: #f3e4bd; color: #7a5410; font-size: 12px; font-weight: 900;
+}
+.calendar-week, .calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+.calendar-week { margin-bottom: 6px; }
+.calendar-week span { text-align: center; font-size: 10.5px; font-weight: 900; letter-spacing: .4px; color: #9a8465; text-transform: uppercase; }
+.cal-day {
+  min-height: 64px; border: 1.5px solid #f0e4cc; border-radius: 15px; background: #fffdf8;
+  padding: 6px 3px 5px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-start; gap: 2px; color: #2b1c10; overflow: hidden;
+}
+.cal-day.empty { visibility: hidden; pointer-events: none; }
+.cal-day .cal-num { font-size: 15px; font-weight: 900; line-height: 1.1; }
+.cal-day .cal-sale, .cal-day .cal-expense {
+  max-width: 100%; font-size: 9.5px; line-height: 1.15; font-weight: 900;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-day .cal-sale { color: #177245; }
+.cal-day .cal-expense { color: #b83228; }
+.cal-day.has-entry { background: #fff8e9; }
+.cal-day.today { border-color: #c9962e; box-shadow: inset 0 0 0 1px #c9962e; }
+.cal-day.selected {
+  background: linear-gradient(155deg,#3a2412,#1c1108); border-color: #1c1108; color: #fdf6e3;
+  box-shadow: 0 10px 22px rgba(28,17,8,.28);
+}
+.cal-day.selected .cal-sale { color: #7be2a8; }
+.cal-day.selected .cal-expense { color: #ff9d8f; }
+.calendar-legend { display: flex; justify-content: center; gap: 20px; margin-top: 12px; font-size: 12px; font-weight: 800; color: #7a6a58; }
+.calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.sale-dot { background: #25a55f; }
+.expense-dot { background: #c73a2e; }
+.day-detail { margin-top: 16px; border-top: 1.5px dashed #e3d5ba; padding-top: 16px; }
+.day-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.day-detail-head h3 { font-size: 17px; font-weight: 900; }
+.day-detail-head p { margin: 3px 0 0; color: #7a6a58; font-size: 12.5px; font-weight: 700; }
+.day-add-btn {
+  flex: none; border: 0; border-radius: 999px; padding: 10px 13px; cursor: pointer;
+  background: linear-gradient(150deg,#c73a2e,#8c211a); color: #fff; font-size: 12.5px; font-weight: 900;
+}
+.day-total-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.day-total { border-radius: 16px; padding: 12px 8px; text-align: center; background: #faf5ea; border: 1px solid #efe3cb; min-width: 0; }
+.day-total small { display: block; font-size: 10.5px; font-weight: 900; color: #8a7658; text-transform: uppercase; letter-spacing: .3px; }
+.day-total b { display: block; margin-top: 4px; font-size: clamp(15px,4.6vw,20px); font-weight: 900; overflow-wrap: anywhere; }
+.day-total.sale b { color: #177245; }
+.day-total.expense b { color: #b83228; }
+.day-total.net.positive b { color: #177245; }
+.day-total.net.negative b { color: #b83228; }
+.day-empty {
+  text-align: center; padding: 22px 14px; border: 1.5px dashed #e3d5ba; border-radius: 17px;
+  background: #fffaf0; color: #7a6a58; font-weight: 700;
+}
+.day-section-title { margin: 16px 0 2px; font-size: 12px; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; color: #8a7658; }
+@media (max-width: 380px) {
+  .cal-day { min-height: 58px; border-radius: 12px; }
+  .cal-day .cal-sale, .cal-day .cal-expense { font-size: 8.5px; }
+  .calendar-title h2 { font-size: 17px; }
+}

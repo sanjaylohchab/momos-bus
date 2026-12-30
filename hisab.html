@@ -61,6 +61,27 @@
       <p id="seedMessage" class="form-msg" aria-live="polite"></p>
     </div>
 
+    <!-- Calendar: date tap karo, us din ka pura hisaab dekho -->
+    <div class="card calendar-card">
+      <div class="calendar-head">
+        <button id="calPrevBtn" class="cal-nav" type="button" aria-label="Pichhla mahina">‹</button>
+        <div class="calendar-title">
+          <h2 id="calendarTitle">Calendar</h2>
+          <button id="calTodayBtn" class="today-btn" type="button">Aaj</button>
+        </div>
+        <button id="calNextBtn" class="cal-nav" type="button" aria-label="Agla mahina">›</button>
+      </div>
+      <div class="calendar-week" aria-hidden="true">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Hisaab calendar"></div>
+      <div class="calendar-legend">
+        <span><i class="dot sale-dot"></i>Sale aayi</span>
+        <span><i class="dot expense-dot"></i>Kharcha hua</span>
+      </div>
+      <div id="dayDetail" class="day-detail" aria-live="polite"></div>
+    </div>
+
     <!-- Month summary + chart -->
     <div class="card">
       <div class="card-head">

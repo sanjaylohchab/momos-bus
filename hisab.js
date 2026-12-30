@@ -111,6 +111,35 @@ function last7DaysSale(entries, today) {
   }
   return out;
 }
+/* One date ka pura hisaab: kitna aaya, kitna kharcha, kya-kya. */
+function daySummary(entries, date) {
+  const dayEntries = (entries || []).filter(e => e.date === date);
+  const saleEntries = dayEntries.filter(e => e.type === 'sale');
+  const expenseEntries = dayEntries.filter(e => e.type === 'expense');
+  const sale = saleEntries.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  const expense = expenseEntries.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  return { date, entries: dayEntries, saleEntries, expenseEntries,
+    sale, expense, net: sale - expense };
+}
+function shiftMonth(month, delta) {
+  const parts = String(month || '').split('-').map(Number);
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+function calendarDays(month) {
+  const parts = String(month || '').split('-').map(Number);
+  const first = new Date(Date.UTC(parts[0], parts[1] - 1, 1));
+  const daysInMonth = new Date(Date.UTC(parts[0], parts[1], 0)).getUTCDate();
+  const mondayOffset = (first.getUTCDay() + 6) % 7; // Mon=0 ... Sun=6
+  const cells = [];
+  for (let i = 0; i < mondayOffset; i++) cells.push('');
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(month + '-' + String(day).padStart(2, '0'));
+  }
+  while (cells.length % 7) cells.push('');
+  return cells;
+}
+
 /* Setup recovery: kul munafa (sale - roz kharcha) vs setup kharcha. */
 function setupRecovery(entries) {
   let sale = 0, dailyExpense = 0, setupExpense = 0;
@@ -153,7 +182,7 @@ const SEED_ENTRIES = [
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { SUPER_ADMINS, esc, money, normalizeMobile, loginIdToEmail,
-    todayIST, isValidDate, computeSummary, monthStats, last7DaysSale, setupRecovery, SEED_ENTRIES };
+    todayIST, isValidDate, computeSummary, monthStats, daySummary, shiftMonth, calendarDays, last7DaysSale, setupRecovery, SEED_ENTRIES };
 }
 if (typeof document === 'undefined') return;
 
@@ -166,6 +195,8 @@ let db = null, auth = null, currentUser = null;
 let entries = [];
 let formType = 'sale';        // 'sale' | 'expense'
 let editingId = null;
+let selectedDate = todayIST();
+let calendarMonth = selectedDate.slice(0, 7);
 
 function initFirebase() {
   if (typeof firebase === 'undefined' || !window.MOMO_FIREBASE_CONFIG) return false;
@@ -276,6 +307,7 @@ async function loadEntries() {
 }
 
 function renderAll() {
+  renderCalendar();
   renderSummary();
   renderMonthFilter();
   renderEntries();
@@ -295,7 +327,7 @@ function renderSummary() {
   $('#todaySale').textContent = money(s.todaySale);
   $('#todayExpense').textContent = money(s.todayExpense);
 
-  const month = $('#monthFilter').value || today.slice(0, 7);
+  const month = calendarMonth;
   const ms = monthStats(entries, month);
   $('#monthTitle').textContent = monthLabel(month) + ' ka hisaab';
   const stats = [
@@ -340,6 +372,109 @@ function renderSummary() {
     '<small>' + esc(p[2]) + '</small><b>' + esc(money(p[3])) + '</b></div>').join('');
 }
 
+
+function entryRowHtml(e) {
+  const meta = e.type === 'sale' ? 'Sale aayi'
+    : 'Kharcha • ' + (e.paidBy === 'Galla' ? 'Galle se'
+      : e.paidBy === 'Purana' ? 'Purana hisaab' : e.paidBy + ' ne diya') +
+      (e.category === 'setup' ? ' • Setup kharcha' : ' • Roz ka kharcha');
+  return '<div class="entry ' + esc(e.type) + '">' +
+    '<span class="icon">' + (e.type === 'sale' ? '↑' : '↓') + '</span>' +
+    '<span class="entry-main"><b>' + esc(e.title) + '</b>' +
+    '<small>' + esc(meta) + (e.note ? ' • ' + esc(e.note) : '') + '</small></span>' +
+    '<span class="entry-amount">' + (e.type === 'sale' ? '+' : '−') +
+      esc(money(e.amount)) + '</span>' +
+    '<span class="entry-actions">' +
+      '<button type="button" class="icon-btn" data-edit="' + esc(e.id) + '">Badlo</button>' +
+      '<button type="button" class="icon-btn" data-delete="' + esc(e.id) + '">Hatao</button>' +
+    '</span></div>';
+}
+function bindEntryButtons(scope) {
+  $$(scope + ' [data-edit]').forEach(btn =>
+    btn.onclick = () => startEdit(btn.dataset.edit));
+  $$(scope + ' [data-delete]').forEach(btn =>
+    btn.onclick = () => deleteEntry(btn.dataset.delete));
+}
+
+function renderCalendar() {
+  const today = todayIST();
+  $('#calendarTitle').textContent = monthLabel(calendarMonth);
+  $('#calendarGrid').innerHTML = calendarDays(calendarMonth).map(date => {
+    if (!date) return '<span class="cal-day empty" aria-hidden="true"></span>';
+    const day = daySummary(entries, date);
+    const classes = ['cal-day'];
+    if (day.entries.length) classes.push('has-entry');
+    if (date === today) classes.push('today');
+    if (date === selectedDate) classes.push('selected');
+    const label = prettyDate(date) + ': sale ' + money(day.sale) +
+      ', kharcha ' + money(day.expense);
+    return '<button type="button" class="' + classes.join(' ') + '" data-date="' +
+      esc(date) + '" aria-label="' + esc(label) + '" aria-pressed="' +
+      (date === selectedDate) + '">' +
+      '<span class="cal-num">' + Number(date.slice(8, 10)) + '</span>' +
+      (day.sale ? '<span class="cal-sale">+' + esc(money(day.sale)) + '</span>' : '') +
+      (day.expense ? '<span class="cal-expense">−' + esc(money(day.expense)) + '</span>' : '') +
+      '</button>';
+  }).join('');
+  $$('#calendarGrid [data-date]').forEach(btn => {
+    btn.onclick = () => selectDate(btn.dataset.date, true);
+  });
+  renderDayDetail();
+}
+
+function renderDayDetail() {
+  const day = daySummary(entries, selectedDate);
+  const netLabel = day.net >= 0 ? 'Us din bacha' : 'Us din ghata';
+  let html =
+    '<div class="day-detail-head"><div><h3>' + esc(prettyDate(selectedDate)) + '</h3>' +
+    '<p>' + (selectedDate === todayIST() ? 'Aaj ka hisaab' : 'Is date ka pura hisaab') + '</p></div>' +
+    '<button type="button" class="day-add-btn" id="dayAddBtn">+ Entry</button></div>' +
+    '<div class="day-total-grid">' +
+      '<div class="day-total sale"><small>Kitne aaye</small><b>' + esc(money(day.sale)) + '</b></div>' +
+      '<div class="day-total expense"><small>Kitna kharcha</small><b>' + esc(money(day.expense)) + '</b></div>' +
+      '<div class="day-total net ' + (day.net >= 0 ? 'positive' : 'negative') + '">' +
+        '<small>' + netLabel + '</small><b>' + esc(money(day.net)) + '</b></div>' +
+    '</div>';
+  if (!day.entries.length) {
+    html += '<div class="day-empty">Is date par koi sale ya kharcha add nahi hai.<br>' +
+      'Upar + Entry dabakar isi date ki entry add kar sakte ho.</div>';
+  } else {
+    if (day.saleEntries.length) {
+      html += '<h4 class="day-section-title">Sale kahan se aayi</h4>' +
+        day.saleEntries.map(entryRowHtml).join('');
+    }
+    if (day.expenseEntries.length) {
+      html += '<h4 class="day-section-title">Kya-kya kharcha hua</h4>' +
+        day.expenseEntries.map(entryRowHtml).join('');
+    }
+  }
+  $('#dayDetail').innerHTML = html;
+  $('#dayAddBtn').onclick = () => {
+    resetForm();
+    $('#dateInput').value = selectedDate;
+    openSheet();
+  };
+  bindEntryButtons('#dayDetail');
+}
+
+function selectDate(date, scrollToDetail) {
+  if (!isValidDate(date)) return;
+  selectedDate = date;
+  calendarMonth = date.slice(0, 7);
+  renderCalendar();
+  renderSummary();
+  if (scrollToDetail) {
+    $('#dayDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+function changeCalendarMonth(delta) {
+  calendarMonth = shiftMonth(calendarMonth, delta);
+  selectedDate = calendarMonth === todayIST().slice(0, 7)
+    ? todayIST() : calendarMonth + '-01';
+  renderCalendar();
+  renderSummary();
+}
+
 function renderMonthFilter() {
   const select = $('#monthFilter');
   const current = select.value;
@@ -378,29 +513,11 @@ function renderEntries() {
       .reduce((t, e) => t + (Number(e.amount) || 0), 0);
     const dayExpense = dayEntries.filter(e => e.type === 'expense')
       .reduce((t, e) => t + (Number(e.amount) || 0), 0);
-    const rows = dayEntries.map(e => {
-      const meta = e.type === 'sale' ? 'Sale'
-        : 'Kharcha • ' + (e.paidBy === 'Galla' ? 'Galle se'
-          : e.paidBy === 'Purana' ? 'Purana hisaab' : e.paidBy + ' ne diya') +
-          (e.category === 'setup' ? ' • Setup' : '');
-      return '<div class="entry ' + esc(e.type) + '">' +
-        '<span class="icon">' + (e.type === 'sale' ? '↑' : '↓') + '</span>' +
-        '<span class="entry-main"><b>' + esc(e.title) + '</b>' +
-        '<small>' + esc(meta) + (e.note ? ' • ' + esc(e.note) : '') + '</small></span>' +
-        '<span class="entry-amount">' + (e.type === 'sale' ? '+' : '−') +
-          esc(money(e.amount)) + '</span>' +
-        '<span class="entry-actions">' +
-          '<button type="button" class="icon-btn" data-edit="' + esc(e.id) + '">Badlo</button>' +
-          '<button type="button" class="icon-btn" data-delete="' + esc(e.id) + '">Hatao</button>' +
-        '</span></div>';
-    }).join('');
+    const rows = dayEntries.map(entryRowHtml).join('');
     return '<div class="day-head"><b>' + esc(prettyDate(date)) + '</b>' +
       '<span>Sale ' + esc(money(daySale)) + ' • Kharcha ' + esc(money(dayExpense)) + '</span></div>' + rows;
   }).join('');
-  $$('#entriesBox [data-edit]').forEach(btn =>
-    btn.onclick = () => startEdit(btn.dataset.edit));
-  $$('#entriesBox [data-delete]').forEach(btn =>
-    btn.onclick = () => deleteEntry(btn.dataset.delete));
+  bindEntryButtons('#entriesBox');
 }
 
 /* ================= Entry form ================= */
@@ -496,6 +613,8 @@ async function handleSave(event) {
       message.className = 'form-msg';
       message.textContent = 'Entry save ho gayi.';
     }
+    selectedDate = date;
+    calendarMonth = date.slice(0, 7);
     resetForm();
     closeSheet();
     loadEntries();
@@ -526,7 +645,7 @@ async function deleteEntry(id) {
 /* ================= Report: CSV + WhatsApp ================= */
 
 function reportMonth() {
-  return $('#monthFilter').value || todayIST().slice(0, 7);
+  return calendarMonth;
 }
 function downloadCsv() {
   const month = reportMonth();
@@ -619,7 +738,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#sheetBackdrop').onclick = () => { resetForm(); closeSheet(); };
   $('#csvBtn').onclick = downloadCsv;
   $('#waBtn').onclick = shareWhatsAppReport;
-  $('#monthFilter').onchange = () => { renderSummary(); renderEntries(); };
+  $('#monthFilter').onchange = renderEntries;
+  $('#calPrevBtn').onclick = () => changeCalendarMonth(-1);
+  $('#calNextBtn').onclick = () => changeCalendarMonth(1);
+  $('#calTodayBtn').onclick = () => selectDate(todayIST(), false);
   $('#searchInput').oninput = renderEntries;
   resetForm();
   initAuth();
